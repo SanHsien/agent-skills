@@ -162,3 +162,7 @@ pwsh -NoProfile -File tools\dev_check.ps1
 本倉庫 fork 自 [`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills)，沿用
 MIT License。Skills、Commands、Agent Persona、Hooks、References、Evals 與 plugin manifest 為
 上游原作。完整標示見 [`LICENSE`](LICENSE) 與 [`NOTICE.md`](NOTICE.md)。
+
+---
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/SanHsien)
