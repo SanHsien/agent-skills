@@ -11,6 +11,12 @@ lives in its own history and in the review ledger at
 
 ---
 
+## [Unreleased] - 2026-12-25
+
+### Version
+
+- Back to keeping only the latest tag and release: removed `0.6.9` and `0.6.15`, kept `0.6.17`. Reasoning in [`docs/DECISIONS.md`](docs/DECISIONS.md), 2026-12-25.
+
 ## [Unreleased] - 2026-11-21
 
 ### Sync and decisions

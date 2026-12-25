@@ -636,6 +636,8 @@ completely inspected」。收進 baseline 等於接受這塊沒被這個 analyze
 
 ## 2026-11-08：升版到 0.6.15，並把單一 tag 政策改為保留舊 tag
 
+> 「保留舊 tag」已被 2026-12-25 的決定取代；升版本號的部分仍有效。
+
 **決定**（維護者授權艦隊規劃長裁決）：
 
 1. 五份 manifest（`plugin.json`、`.codex-plugin/plugin.json`、`.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`、`.agents/plugins/marketplace.json`）從 0.6.9 一次改為 0.6.15，`node scripts/validate-versions.js` 通過。改完後這五份與 `upstream/main`（`301b02b`）逐位元組相同。
@@ -785,3 +787,11 @@ completely inspected」。收進 baseline 等於接受這塊沒被這個 analyze
 **AGENTS.md（M，採用）**：OpenCode 段的「you MUST invoke it」「Never implement directly if a skill applies」「Determine if any skill applies (even 1% chance)」，以及把「I'll gather context first」列為必須忽略的念頭，文字與 `upstream/main` 一字不差。本 repo 沒有 `CLAUDE.md`，Claude Code 也會讀這份檔，「1% 機率＋MUST」會讓現行模型過度觸發 skill，禁止先收集 context 會讓模型動手前少讀。改成：符合 skill 就照 workflow 做完、小改動不因大小豁免、沒有 skill 涵蓋就直接做。保留 skill 優先與做完整流程的意圖，只拿掉催促語氣與「不准先讀」。代價：上游改這兩段時同步要手動合入；已登記在 `FORK.md` 與路線圖分岔清單。適合回貢上游，但需維護者在當次對話同意。
 
 **hooks（flag，只改註解）**：`hooks/session-start.sh` 第 5–8 行寫「Not wired by the plugin」，與本線刻意保留的 `hooks/hooks.json` 接線矛盾（2026-11-02〈Hook 保留決定〉已記錄這句在本 fork 不成立）。依規劃長判斷只改註解，說明上游不接線、本 fork 刻意接線及每 session 約 3.5k tokens 的代價；不改 `hooks.json` 接線、不刪檔。重看條件沿用 2026-11-02。
+
+## 2026-12-25：tag 與 release 改回只留最新一個
+
+**決定**（維護者指示）：刪除 `0.6.9`、`0.6.15` 的 tag 與 release，只留 `0.6.17`。之後升版時新增 tag 與 release，同一輪刪掉舊的。取代 2026-11-08 的第 2 點「舊 tag 一律保留」。
+
+**為什麼可以刪**：2026-11-08 查到的事實是「版本號不變，Claude Code 就不會更新 plugin」，這只要求內容有變時升版本號，不要求保留舊 tag。依 [Claude Code 官方文件](https://code.claude.com/docs/en/plugins-reference)，沒有指定 `ref`／`sha` 的 GitHub 來源取預設分支，更新與快取路徑依 manifest 的 `version` 決定。舊 tag 只在使用者自己指定 `ref`，或其他 plugin 用版本範圍依賴時才會用到（後者認的是 `<plugin 名稱>--v<版本>` 格式，本 fork 沒有這種 tag）。
+
+**重新考慮的條件**：有使用者回報需要釘住舊版本，或 Claude Code 改成依 tag 決定 plugin 版本。

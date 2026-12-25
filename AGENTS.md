@@ -130,7 +130,7 @@ PRs target the upstream repository's default branch. In a typical fork setup the
 
 - `origin/main` 是唯一長期分支，日常修改直接推上去；只有需要他人審查或高風險改動才開
   branch → PR。
-- repo 只有單一長期分支（`main`）；tag 與 release 保留歷史版本。發布新版本時新增 tag 與 release，**不要刪舊 tag 或舊 release**（含 `0.6.9`），Latest 指向最新版。升版時五份 plugin manifest 版本必須一致，並跑 `node scripts/validate-versions.js`。原因與沿革見 `docs/DECISIONS.md` 2026-11-08。
+- repo 只有單一長期分支（`main`）；tag 與 release **只留最新一個**：發布新版本時新增 tag 與 release，同一輪刪掉舊的。升版時五份 plugin manifest 版本必須一致，並跑 `node scripts/validate-versions.js`。內容有變就要升版本號，Claude Code 依版本號判斷更新。原因與沿革見 `docs/DECISIONS.md` 2026-12-25。
 - 不要 `git push upstream`。`upstream/main` 只用來 fetch、比對，不推送、不 force-push、不刪除。
 - PR、push、release 一律指向 `SanHsien/agent-skills`，除非維護者在**當次對話**明確同意回貢
   上游——回貢判準見 [`FORK.md`](FORK.md)。

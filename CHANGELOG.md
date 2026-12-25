@@ -10,6 +10,12 @@
 
 ---
 
+## [Unreleased] - 2026-12-25
+
+### 版本
+
+- tag 與 release 改回只留最新一個：刪除 `0.6.9`、`0.6.15`，保留 `0.6.17`。理由見 [`docs/DECISIONS.md`](docs/DECISIONS.md) 2026-12-25。
+
 ## [Unreleased] - 2026-11-21
 
 ### 同步與決策
