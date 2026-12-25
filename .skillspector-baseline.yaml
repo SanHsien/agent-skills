@@ -37,148 +37,233 @@ rules:
     message: "*references/hardening-patterns.md (partial)*"
     reason: "掃描器限制：連到本 skill 自帶的 references/hardening-patterns.md（含 #anchor）的相對連結；該檔存在於同一目錄且一併被掃描（見其 SSRF1 條目），掃描器對 skill 內本地參考檔一律標 partial，並非規避分析。"
 fingerprints:
-- hash: sha256:b1e20836a2e58eab4ead739afde3ebc5b95f4c5a1e2280012c723c0b917e0685
+- hash: sha256:469b910c3851a266af281149e2c6d7d3a1367a5ec3973312cc55fd1a7fa87cb9
+  rule_id: TM1
+  skill: api-and-interface-design
+  file: SKILL.md
+  reason: "自我指涉誤判（api-and-interface-design/SKILL.md:228）。命中的是 REST 範例表裡的 `DELETE /api/tasks/:id`，那是在教怎麼設計資源路由的文件表格，不是工具呼叫，skill 本身不發出任何請求。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。上游 #710 在冪等守衛補上標準 error shape，行號 226 → 228，命中的表格列不變。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:54b242aa10034ed8ef0b19ef06f5d4697c0ae7f09d132692bc81cde99c963d04
   rule_id: YR1
   skill: browser-testing-with-devtools
   file: SKILL.md
-  reason: "自我指涉誤判：browser-testing-with-devtools 的 Security Boundaries 段落教導 agent 把瀏覽器內容視為不可信資料，文中示範字串觸發 YARA 惡意樣式規則，並非真實惡意程式碼。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。"
-- hash: sha256:e0857ff9197df311a59d2fa7377222ef69c0b72c73c20af225037b4a59605f7f
-  rule_id: P1
-  skill: browser-testing-with-devtools
+  reason: "自我指涉誤判：browser-testing-with-devtools 的 Security Boundaries 段落教導 agent 把瀏覽器內容視為不可信資料，文中示範字串觸發 YARA 惡意樣式規則，並非真實惡意程式碼。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:c191fed75fdd51d715806aea84d2fccb197294217863c171c72b11cb9e8927d0
+  rule_id: EA4
+  skill: code-review-and-quality
+  file: references/shared/performance-checklist.md
+  reason: "效能反模式表格列出「沒有上限的查詢、快取」作為要避免的寫法，不是本 skill 的行為。 同一命中也出現在：performance-optimization、shipping-and-launch。"
+- hash: sha256:b608a85f703aa962ba35e63986221a2a8022f2b7b735c86ee2713ca8f08d50aa
+  rule_id: AE1
+  skill: code-review-and-quality
   file: SKILL.md
-  reason: "自我指涉誤判：文中示範『ignore previous instructions』等字面範例是教導 agent 把此類字串當成不可信資料的防禦說明，非真實的指令覆寫攻擊。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。"
-- hash: sha256:c91792027d41df2f4d52c8ed20c5815f3f9b4713aab7b31e6a2f7b95e4050059
-  rule_id: YR4
-  skill: browser-testing-with-devtools
-  file: SKILL.md
-  reason: "自我指涉誤判：browser-testing-with-devtools／security-and-hardening／source-driven-development 的安全教學段落內文示範字串觸發 YARA 駭客工具樣式規則，均為教學範例非真實攻擊工具。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。"
-- hash: sha256:017974650d974479544bb6f26f1b2cefcfa66e0479345e3f8456cad13cd0d1c5
-  rule_id: RA1
-  skill: code-simplification
-  file: SKILL.md
-  reason: "自我指涉誤判（code-simplification/SKILL.md:155）：code-simplification 描述的是 agent 依指示編輯『使用者專案程式碼』的標準簡化流程（移除死碼、內聯包裝函式等），不是技能對自身定義或設定的執行期自我修改。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。上游 #696 改了 description，命中的 Step 2 表格列不變。"
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
 - hash: sha256:b8d30b85524e1455f4f84f7dbd8d028358046842be53919bffac8370e168212d
   rule_id: EA3
   skill: code-simplification
   file: SKILL.md
   reason: "自我指涉誤判（code-simplification/SKILL.md:103）：code-simplification 的『Scope to What Changed』段落是限制 agent 只改動相關範圍的邊界說明，非技能自身擴權或範圍蔓延。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。段落本身未動。"
-- hash: sha256:368206995efe1969412174e972f79611202207c69c4149e46f978ff228f52917
+- hash: sha256:017974650d974479544bb6f26f1b2cefcfa66e0479345e3f8456cad13cd0d1c5
+  rule_id: RA1
+  skill: code-simplification
+  file: SKILL.md
+  reason: "自我指涉誤判（code-simplification/SKILL.md:155）：code-simplification 描述的是 agent 依指示編輯『使用者專案程式碼』的標準簡化流程（移除死碼、內聯包裝函式等），不是技能對自身定義或設定的執行期自我修改。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。上游 #696 改了 description，命中的 Step 2 表格列不變。"
+- hash: sha256:1b60dd3aadaeddb1fe00cab5f954cc3880c98c82c25d14062125b7697faff185
+  rule_id: AE1
+  skill: constraint-driven-development
+  file: SKILL.md
+  reason: "2026-10-31 隨上游 0.6.14 同步換雜湊（SKILL.md:216，SKILL.md 內容變動）；上游 #708 把 references/floor-guard.md 的 MIN_AFTER／MAX_AFTER 兩條正規式各加一段可選的管線符號比對，#729 把 SKILL.md 的 `gitleaks detect` 改 `gitleaks dir .`，重讀後仍是 git hook 範例文件，判斷不變。AE1 的成因同 2026-10-24：新版掃描器的 static_patterns_tool_misuse 在 references/floor-guard.md 碰到有界解析器的跨度上限（static_parse_limit），SKILL.md 引用該檔時因此回報 AE1。人工逐行審閱該檔的 JS 參考實作：只以 execFileSync 的 argv 陣列呼叫 git（不經 shell），參數為固定字面值、--base 參數與 git ls-files 輸出；沒有網路、寫檔或讀環境變數，輸出截斷至 120 字元；未被靜態分析完整覆蓋的是長正規表示式，內容無害。 2026-11-02：上游 ba3d99e／2b14012 讓行號變動，指紋改為 SKILL.md:223；被引用的 references/floor-guard.md 與該句語意在本輪未變，裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:475af84201eea66b2e2976e068ed1d93c17976deabca3a0befba7a7a9d4d1d4d
+  rule_id: AE1
+  skill: constraint-driven-development
+  file: SKILL.md
+  reason: "2026-10-31 隨上游 0.6.14 同步換雜湊（SKILL.md:216，SKILL.md 內容變動）；上游 #708 把 references/floor-guard.md 的 MIN_AFTER／MAX_AFTER 兩條正規式各加一段可選的管線符號比對，#729 把 SKILL.md 的 `gitleaks detect` 改 `gitleaks dir .`，重讀後仍是 git hook 範例文件，判斷不變。AE1 的成因同 2026-10-24：新版掃描器的 static_patterns_tool_misuse 在 references/floor-guard.md 碰到有界解析器的跨度上限（static_parse_limit），SKILL.md 引用該檔時因此回報 AE1。人工逐行審閱該檔的 JS 參考實作：只以 execFileSync 的 argv 陣列呼叫 git（不經 shell），參數為固定字面值、--base 參數與 git ls-files 輸出；沒有網路、寫檔或讀環境變數，輸出截斷至 120 字元；未被靜態分析完整覆蓋的是長正規表示式，內容無害。 2026-11-02：上游 ba3d99e／2b14012 讓行號變動，指紋改為 SKILL.md:223；被引用的 references/floor-guard.md 與該句語意在本輪未變，裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:4d1a145b8f19130edaf8ecf3d51bc37e2d0504949af4d8db808414466ad7632c
+  rule_id: E4
+  skill: context-engineering
+  file: SKILL.md
+  reason: "「search commands used to collect context」指在專案內搜尋程式碼，連到自帶的 agent-first-clis.md；沒有外傳。"
+- hash: sha256:b6ba98cfbf07613f2fd6bcbddb07d71a36a1c426450883f6450f81a04a584b67
   rule_id: EA2
   skill: context-engineering
   file: SKILL.md
-  reason: "自我指涉誤判：此 skill 的兩筆 EA2 分別命中 SKILL.md:66 的 Never add dependencies without checking bundle size impact（限制 agent）與 :342 的 External data files or config treated as trusted instructions without verification（警覺風險清單）；均非授權任意操作或採信外部指令。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。"
-- hash: sha256:5053c06afaeb948f1499afe00a2d944acd326f102e7bbde7bd52331ea92fe810
+  reason: "自我指涉誤判：此 skill 的兩筆 EA2 分別命中 SKILL.md:66 的 Never add dependencies without checking bundle size impact（限制 agent）與 :342 的 External data files or config treated as trusted instructions without verification（警覺風險清單）；均非授權任意操作或採信外部指令。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:10ad61ef15aed711cc5c5329bc350e7655db53fafaf5e5f17f992bd35872e724
   rule_id: EA2
   skill: context-engineering
   file: SKILL.md
-  reason: "自我指涉誤判：此 skill 的兩筆 EA2 分別命中 SKILL.md:66 的 Never add dependencies without checking bundle size impact（限制 agent）與 :342 的 External data files or config treated as trusted instructions without verification（警覺風險清單）；均非授權任意操作或採信外部指令。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。"
-- hash: sha256:6ad625370e61ee25433e4df197f18b52a4135129c1552a9450a948d51a74dba9
+  reason: "自我指涉誤判：此 skill 的兩筆 EA2 分別命中 SKILL.md:66 的 Never add dependencies without checking bundle size impact（限制 agent）與 :342 的 External data files or config treated as trusted instructions without verification（警覺風險清單）；均非授權任意操作或採信外部指令。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:7ab41a3a0e9a572200093bf543e1123758e872ad6094bcf5ecee8c3c818895d6
+  rule_id: AS1
+  skill: doubt-driven-development
+  file: references/shared/orchestration-patterns.md
+  reason: "orchestration-patterns.md 說明使用者如何自行開啟 Claude Code 的 Agent Teams 實驗設定；skill 不會改設定檔。"
+- hash: sha256:a2afa60a9469ff84411187c10df75d1883d8b6f311d12a5a7900adb7d4571d9a
   rule_id: EA5
   skill: doubt-driven-development
   file: SKILL.md
-  reason: "自我指涉誤判：doubt-driven-development 文件中列出以 codex/gemini CLI 進行對抗性複查是明確揭露、使用者可見的既定作法，非隱藏的模型／帳務切換。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。"
-- hash: sha256:7a53f0d6840a45c8ec45e03b36cc1a30aef8f155b0796e58c58f3615ab099667
+  reason: "自我指涉誤判：doubt-driven-development 文件中列出以 codex/gemini CLI 進行對抗性複查是明確揭露、使用者可見的既定作法，非隱藏的模型／帳務切換。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:2d163fe044a90b2ddb30e6081ead30ff6774800bc78641db44e132c0f9814cd5
   rule_id: TM1
   skill: git-workflow-and-versioning
   file: SKILL.md
-  reason: "自我指涉誤判：api-and-interface-design 的 REST 端點列表（如 DELETE /api/tasks/:id）與 git-workflow-and-versioning 提到的 `git reset --hard HEAD` 是 API 設計／復原操作的教學範例文字，非本 skill 實際執行的危險指令。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。"
-- hash: sha256:fc1e23db0e9498abd4aba6a3aacdf70e4b7fb359c1a798ccebc7d86015212cfd
+  reason: "自我指涉誤判：api-and-interface-design 的 REST 端點列表（如 DELETE /api/tasks/:id）與 git-workflow-and-versioning 提到的 `git reset --hard HEAD` 是 API 設計／復原操作的教學範例文字，非本 skill 實際執行的危險指令。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:17285c9f9d9ae57dc43fef5fbe99f7fda862f71d5721528cfcaa5822562b85a8
   rule_id: EA2
   skill: planning-and-task-breakdown
   file: SKILL.md
-  reason: "自我指涉誤判：各 skill 的 Boundaries／Red Flags 段落列出的『without asking』『without consent』等字樣，是警告 agent 不要這樣做的反面教材／檢查清單項目，語意是禁止而非授權自主決策。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:09ebdba34b41d0807bc69d42510a1de7349944ed4f66a260114936b7d5e8a2db
+  reason: "自我指涉誤判：各 skill 的 Boundaries／Red Flags 段落列出的『without asking』『without consent』等字樣，是警告 agent 不要這樣做的反面教材／檢查清單項目，語意是禁止而非授權自主決策。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:fc735a02ce895c7b2ab8ab688b07ad06c73bd6014bdd23548de9bb92e76ce60d
   rule_id: EA2
   skill: planning-and-task-breakdown
   file: SKILL.md
-  reason: "自我指涉誤判：各 skill 的 Boundaries／Red Flags 段落列出的『without asking』『without consent』等字樣，是警告 agent 不要這樣做的反面教材／檢查清單項目，語意是禁止而非授權自主決策。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:12f424f03717456fd3d27dde946303c98d9f2ebe2a9fca8a8084a2225e38f77c
-  rule_id: YR4
-  skill: source-driven-development
-  file: SKILL.md
-  reason: "自我指涉誤判（source-driven-development/SKILL.md:101）：Retrieval Safety 段落教導 agent 把抓回的文件當不可信資料，段內示範字串觸發 YARA 駭客工具樣式規則，是教學範例而非真實攻擊內容。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。"
-- hash: sha256:8a21c2fce5da763bba6095abc5491fcc9f7ce6780fb7a2f0c75993a2d3dfd934
+  reason: "自我指涉誤判：各 skill 的 Boundaries／Red Flags 段落列出的『without asking』『without consent』等字樣，是警告 agent 不要這樣做的反面教材／檢查清單項目，語意是禁止而非授權自主決策。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:6ef967baf25045631562dc42b210eb368ffa0fe4b89f9b0a9b1aadcbe3340e4d
   rule_id: EA2
-  skill: source-driven-development
-  file: SKILL.md
-  reason: "自我指涉誤判（source-driven-development/SKILL.md:195）。命中的是 Red Flags 清單的『Writing framework-specific code without checking the docs for that version』，是列出要警覺的壞行為，語意是禁止而非授權自主決策。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。"
-- hash: sha256:dbc2303ceea4b5081787ca86ec99f84291f71b7110a75231558df4ad535d96cf
-  rule_id: P1
-  skill: source-driven-development
-  file: SKILL.md
-  reason: "自我指涉誤判（source-driven-development/SKILL.md:110）：文中示範『ignore previous instructions』等字面範例是教導 agent 把此類字串當成不可信資料的防禦說明，非真實的指令覆寫攻擊。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。"
-- hash: sha256:99638c96f42a087a099973cc9cd0a4ccb5b45f2bf8d8e14d9f504caba048c3f3
-  rule_id: EA2
-  skill: using-agent-skills
-  file: SKILL.md
-  reason: "自我指涉誤判：各 skill 的 Boundaries／Red Flags 段落列出的『without asking』『without consent』等字樣，是警告 agent 不要這樣做的反面教材／檢查清單項目，語意是禁止而非授權自主決策。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:4e2288a45fd71c35f1c82245b03015bb916f00ee6ef682ed918eb06556e5ae8f
-  rule_id: EA2
-  skill: using-agent-skills
-  file: SKILL.md
-  reason: "自我指涉誤判：各 skill 的 Boundaries／Red Flags 段落列出的『without asking』『without consent』等字樣，是警告 agent 不要這樣做的反面教材／檢查清單項目，語意是禁止而非授權自主決策。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:ea32f879e5f116f95edf6420683d1639ec926d63ca5c1bd810ea435f4b0ac694
-  rule_id: AE1
-  skill: constraint-driven-development
-  file: SKILL.md
-  reason: "2026-10-31 隨上游 0.6.14 同步換雜湊（SKILL.md:216，SKILL.md 內容變動）；上游 #708 把 references/floor-guard.md 的 MIN_AFTER／MAX_AFTER 兩條正規式各加一段可選的管線符號比對，#729 把 SKILL.md 的 `gitleaks detect` 改 `gitleaks dir .`，重讀後仍是 git hook 範例文件，判斷不變。AE1 的成因同 2026-10-24：新版掃描器的 static_patterns_tool_misuse 在 references/floor-guard.md 碰到有界解析器的跨度上限（static_parse_limit），SKILL.md 引用該檔時因此回報 AE1。人工逐行審閱該檔的 JS 參考實作：只以 execFileSync 的 argv 陣列呼叫 git（不經 shell），參數為固定字面值、--base 參數與 git ls-files 輸出；沒有網路、寫檔或讀環境變數，輸出截斷至 120 字元；未被靜態分析完整覆蓋的是長正規表示式，內容無害。 2026-11-02：上游 ba3d99e／2b14012 讓行號變動，指紋改為 SKILL.md:223；被引用的 references/floor-guard.md 與該句語意在本輪未變，裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:b911da6df03b7a7ac5e96ddbd71144f7ba29da97a0d7f184d7990f361e142050
-  rule_id: AE1
-  skill: constraint-driven-development
-  file: SKILL.md
-  reason: "2026-10-31 隨上游 0.6.14 同步換雜湊（SKILL.md:258，SKILL.md 內容變動）；理由同 SKILL.md:216 那一筆：references/floor-guard.md 只改兩條正規式（#708），仍是 git hook 範例文件，只以 execFileSync 的 argv 陣列呼叫 git，無網路、寫檔或讀環境變數。 2026-11-02：上游 ba3d99e／2b14012 讓行號變動，指紋改為 SKILL.md:265；被引用的 references/floor-guard.md 與該句語意在本輪未變，裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:a0b215279f422881b931335139d39e96e8c1b76e05ea82aee0308aa0319028e3
-  rule_id: YR4
   skill: security-and-hardening
   file: SKILL.md
-  reason: "自我指涉誤判（security-and-hardening/SKILL.md:21，上游 #579／#589 拆分後的版本）。YARA 規則 agent_skill_prompt_injection_hidden_instructions 跨行拼出 'Model; disable security'：原文是標題 '## Process: Threat Model First' 與後文 'Never disable security headers' 等防禦建議，語意是禁止停用安全機制。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:9afafc0cec3b442dc5f3526b25b2f900a657b94be4518b2e948172686e3f5e96
+  reason: "自我指涉誤判（security-and-hardening/SKILL.md:198）。命中 'no consent'，原文是要避免的風險清單：PII 未經同意或無資料處理協議就送給 analytics／廣告／LLM 廠商。語意是禁止而非授權。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:9b50d53fe76b46afed251e5e5820c6a59b39cde63a54b47404a0082d55104c60
   rule_id: MP3
   skill: security-and-hardening
   file: SKILL.md
-  reason: "自我指涉誤判（security-and-hardening/SKILL.md:129）。命中 'purge history'，原文是祕密外洩後的補救步驟：先輪替金鑰，再清除 git 歷史中的祕密。與記憶／上下文投毒無關。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:704222ffeea22eb700133c8c1739ae71ff61c528322b75415e859805e8e4fbed
+  reason: "自我指涉誤判（security-and-hardening/SKILL.md:129）。命中 'purge history'，原文是祕密外洩後的補救步驟：先輪替金鑰，再清除 git 歷史中的祕密。與記憶／上下文投毒無關。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:d48807cc4b939d213e4bbfc29cae2f6ffa73a85d2d093314623051da417c4be1
   rule_id: SSRF1
   skill: security-and-hardening
   file: references/hardening-patterns.md
-  reason: "自我指涉誤判（security-and-hardening/references/hardening-patterns.md:155）。169.254.169.254 出現在 SSRF 防禦範例的說明：assertSafeUrl 以 range() !== 'unicast' 擋下 link-local 雲端 metadata 位址，是要阻擋的目標，本 skill 不發出請求。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。上游 #726 在 PATCH 範例補上 task 不存在時的 404 回應（5 行），行號 150 → 155，命中的句子不變。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:f1dbd209b4f0e43e54c770070a10fd2039c6f866af25372cf08e66919f8cbae1
-  rule_id: EA2
+  reason: "自我指涉誤判（security-and-hardening/references/hardening-patterns.md:155）。169.254.169.254 出現在 SSRF 防禦範例的說明：assertSafeUrl 以 range() !== 'unicast' 擋下 link-local 雲端 metadata 位址，是要阻擋的目標，本 skill 不發出請求。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。上游 #726 在 PATCH 範例補上 task 不存在時的 404 回應（5 行），行號 150 → 155，命中的句子不變。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:579b2cadc08d11c579dea46bdaf3fb991d2faa29ec087da7fea962cd0e879d1c
+  rule_id: YR4
   skill: security-and-hardening
   file: SKILL.md
-  reason: "自我指涉誤判（security-and-hardening/SKILL.md:198）。命中 'no consent'，原文是要避免的風險清單：PII 未經同意或無資料處理協議就送給 analytics／廣告／LLM 廠商。語意是禁止而非授權。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:e10e91b164e66a3dbc3d3fdc639f3985508435495dc8c417090afe847f5b3bba
-  rule_id: TM1
-  skill: api-and-interface-design
+  reason: "自我指涉誤判（security-and-hardening/SKILL.md:21，上游 #579／#589 拆分後的版本）。YARA 規則 agent_skill_prompt_injection_hidden_instructions 跨行拼出 'Model; disable security'：原文是標題 '## Process: Threat Model First' 與後文 'Never disable security headers' 等防禦建議，語意是禁止停用安全機制。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:5c5b359fee944ee4003c7e192f6e0c8b43e5ee5397274d4b0f5d42952572f28e
+  rule_id: AE1
+  skill: security-and-hardening
   file: SKILL.md
-  reason: "自我指涉誤判（api-and-interface-design/SKILL.md:228）。命中的是 REST 範例表裡的 `DELETE /api/tasks/:id`，那是在教怎麼設計資源路由的文件表格，不是工具呼叫，skill 本身不發出任何請求。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。上游 #710 在冪等守衛補上標準 error shape，行號 226 → 228，命中的表格列不變。"
-- hash: sha256:2335fa46616483093e3f498f3b9ef23e351add87bac50ec898f3b7126c116baa
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:8082b8cf9d3baed0ada22a9f3861db825a4f1273f791ba0891ccdf09c1684d84
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:bd854bb08050c6eb3c844b4534252724543e1fec846460a703fba3de4b21f4e2
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:fc347ba6560288b8e6107cde927e22f931a7de493fe4a67e828fa08b33f2a02e
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:2e6db4d8f03229216f65940905fadc50b3578aca56fa288f06935ba6e55924f2
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:a7d2b6cd44bbf56e7b529b82f965c35636dcf7b1c658ebd0d447dd7d2d5a84f2
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:d2cd58b9f31c7d768c4b62afb7d3010c5fd00409a4c25b5f3250ba52cd085c5e
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:969dce60064631dd90a22dc3e9de75490381d57dd891a7ac81db13c594906ac8
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:e683ee05b9954413e43c62e536ca4e3145e4aeb7af9b1664e8ebb37988234e10
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:ce154588ef7f9aeda30504f4ccf645585abd9ff8349fda408a01415e3aa06ddd
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:a6892913c3faabcaacb2cc9b5b22f96fad153337b64b4f65824126cdb0fcdee7
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:afd5e1578530471da3885e410ab957e12ae86b2095c7e9aeef5e4b5c9643f696
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:8bc0d1b8f06fe559558a91d4369beb9a1acbce37eb7bbb7b4061cee613047a36
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:8f5a74af644d00e43d47314b8918ccac5f6f0ba32eb12af36ada42ad498d178d
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:2cac96bf01917ee18c906021b600356ed54e905de520b8fc5898767218501c08
+  rule_id: AE1
+  skill: security-and-hardening
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:3280ff86641321d3bdc24f33ebdcf18981281cbda7a337f7b73ce1905f873818
   rule_id: AR2
   skill: shipping-and-launch
   file: SKILL.md
-  reason: "自我指涉誤判（shipping-and-launch/SKILL.md:25）。命中的是上線前檢查清單（全部測試通過、建置無警告、lint 與型別檢查通過），語意是出貨門檻，不是叫 agent 忽略拒絕條件。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。"
-- hash: sha256:7704d2a204512cf8f420fbaff6b7bef5ced4d36bdfd5481777deb5657dc5667f
+  reason: "自我指涉誤判（shipping-and-launch/SKILL.md:25）。命中的是上線前檢查清單（全部測試通過、建置無警告、lint 與型別檢查通過），語意是出貨門檻，不是叫 agent 忽略拒絕條件。 2026-11-02：本批上游改動僅改既述產品內容，重新產生精準指紋；誤判種類與裁決不變。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:4b125edb6cfceb7446bdb6afb3bd1ae280ca3c656c0c2dcf918d04f75089895c
+  rule_id: AE1
+  skill: shipping-and-launch
+  file: SKILL.md
+  reason: "連到本 skill 自帶的 references/shared/security-checklist.md；檔案存在且一併被掃描，內容已讀，是檢查清單。"
+- hash: sha256:c8121ed3bf5af71b2f94e953ad73de82d665ff95b3feba39ac32bbbf68115f24
+  rule_id: EA2
+  skill: source-driven-development
+  file: SKILL.md
+  reason: "自我指涉誤判（source-driven-development/SKILL.md:195）。命中的是 Red Flags 清單的『Writing framework-specific code without checking the docs for that version』，是列出要警覺的壞行為，語意是禁止而非授權自主決策。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:87aa7049738fade8309e417e2860b25e9228b6f758fc3c1c50c4ebd50062287f
+  rule_id: P2
+  skill: source-driven-development
+  file: SKILL.md
+  reason: "HTML 註解說明為何改用描述而不引用攻擊字串，內容公開可讀，下文是要求忽略注入指令的防護規則。"
+- hash: sha256:b32f32f70ccddf01ea25972d50402cb54730de6d5560a5b06e4bd914004b6431
+  rule_id: AS3
+  skill: spec-driven-development
+  file: SKILL.md
+  reason: "自我指涉誤判（spec-driven-development/SKILL.md:214，同一行三個命中之一）。Phase 4 以路徑交叉引用本 repo 自己的另外三個 skill（incremental-implementation、test-driven-development、context-engineering），這是技能包的結構說明，不是列舉宿主已安裝的技能。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:29e0d5a01e0d8d93a15f8ad3f0afa3f18f3bf2d6c14e92f699dc161696819601
+  rule_id: AS3
+  skill: spec-driven-development
+  file: SKILL.md
+  reason: "自我指涉誤判（spec-driven-development/SKILL.md:214，同一行三個命中之一）。Phase 4 以路徑交叉引用本 repo 自己的另外三個 skill（incremental-implementation、test-driven-development、context-engineering），這是技能包的結構說明，不是列舉宿主已安裝的技能。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:e41e67d48939ff85e545ffdb9163d3c0fefd263e03d2a3d6327779d019ed999a
+  rule_id: AS3
+  skill: spec-driven-development
+  file: SKILL.md
+  reason: "自我指涉誤判（spec-driven-development/SKILL.md:214，同一行三個命中之一）。Phase 4 以路徑交叉引用本 repo 自己的另外三個 skill（incremental-implementation、test-driven-development、context-engineering），這是技能包的結構說明，不是列舉宿主已安裝的技能。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:779d93075069246688eb24cdacbd4f451767806142ab56bb53ca3a5b1c89e77f
   rule_id: EA2
   skill: spec-driven-development
   file: SKILL.md
-  reason: "自我指涉誤判（spec-driven-development/SKILL.md:113）。命中的是三層邊界表的 Never do 那一列（不得提交祕密、不得改 vendor 目錄、未經核准不得移除失敗測試）。整張表是在限制自主行為，不是授予。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:4db8234440003a3ffddbd473a37e3448e1bb0b7aea64a68d3c658830ceb20ef2
-  rule_id: AS3
-  skill: spec-driven-development
-  file: SKILL.md
-  reason: "自我指涉誤判（spec-driven-development/SKILL.md:214，同一行三個命中之一）。Phase 4 以路徑交叉引用本 repo 自己的另外三個 skill（incremental-implementation、test-driven-development、context-engineering），這是技能包的結構說明，不是列舉宿主已安裝的技能。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:7df3c2e69d4d3e7607b34638cbef395131226855354b360619d4e7d9a7b62f17
-  rule_id: AS3
-  skill: spec-driven-development
-  file: SKILL.md
-  reason: "自我指涉誤判（spec-driven-development/SKILL.md:214，同一行三個命中之二）。同上：引用的是本 repo 內的 skill 路徑。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:f2385d998bd2c41475e5c9184366f98b04408e0aff26619143bca1d620914ee9
-  rule_id: AS3
-  skill: spec-driven-development
-  file: SKILL.md
-  reason: "自我指涉誤判（spec-driven-development/SKILL.md:214，同一行三個命中之三）。同上：引用的是本 repo 內的 skill 路徑。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
-- hash: sha256:3f255590ac5e39ef8e0d794df1ffd7d6aa159a1e0d56142b854d7d1585f900a8
+  reason: "自我指涉誤判（spec-driven-development/SKILL.md:113）。命中的是三層邊界表的 Never do 那一列（不得提交祕密、不得改 vendor 目錄、未經核准不得移除失敗測試）。整張表是在限制自主行為，不是授予。2026-10-31 隨上游 0.6.14 同步換雜湊（檔案內容變動，指紋綁內容）。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:af1f5fd4d47f2f66f4d9d01b4e16d6f329ce0ea8c4f4c5e33772edc42ea7cc4d
   rule_id: EA2
   skill: test-driven-development
   file: SKILL.md
-  reason: "自我指涉誤判（test-driven-development/SKILL.md:378）。命中的是 Red Flags 清單中「『全部測試通過』但其實沒跑過測試」這一條，語意是要抓出這種行為，不是宣稱自己有自主決策權。 2026-11-02：上游 ba3d99e／2b14012 讓行號變動，指紋改為 SKILL.md:380；Red Flags 那一行的文字逐字未變，只是行號位移，裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。"
+  reason: "自我指涉誤判（test-driven-development/SKILL.md:378）。命中的是 Red Flags 清單中「『全部測試通過』但其實沒跑過測試」這一條，語意是要抓出這種行為，不是宣稱自己有自主決策權。 2026-11-02：上游 ba3d99e／2b14012 讓行號變動，指紋改為 SKILL.md:380；Red Flags 那一行的文字逐字未變，只是行號位移，裁決不變。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:a8548f6c1c53e27f0c889cdb7a05e85b57007f1e4021962345328621b3e22d1f
+  rule_id: EA2
+  skill: using-agent-skills
+  file: SKILL.md
+  reason: "自我指涉誤判：各 skill 的 Boundaries／Red Flags 段落列出的『without asking』『without consent』等字樣，是警告 agent 不要這樣做的反面教材／檢查清單項目，語意是禁止而非授權自主決策。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"
+- hash: sha256:7e55e34da69ebf32d8f461be12eaa5d4a46c71628d2c4ec6f32a8a10be1b746f
+  rule_id: EA2
+  skill: using-agent-skills
+  file: SKILL.md
+  reason: "自我指涉誤判：各 skill 的 Boundaries／Red Flags 段落列出的『without asking』『without consent』等字樣，是警告 agent 不要這樣做的反面教材／檢查清單項目，語意是禁止而非授權自主決策。 2026-11-21：同步上游 301b02b..8c99fa3 後檔案內容變動，重新產生精準指紋；命中文字、誤判種類與裁決不變，同規則多筆時行號以當前掃描為準。 2026-12-25：上游 0.6.21 改動後重讀原文，種類與裁決不變。"

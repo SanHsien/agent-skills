@@ -97,6 +97,7 @@ function runBehavioralWithGrading(root, raw, options = {}) {
       if (command !== 'claude') return execute(command, args, settings);
       const executor = args.includes('--output-format');
       fs.appendFileSync(${JSON.stringify(path.join(root, 'claude-calls.txt'))}, executor ? 'executor\\n' : 'grader\\n');
+      fs.appendFileSync(${JSON.stringify(path.join(root, 'claude-args.jsonl'))}, JSON.stringify(args) + '\\n');
       if (executor) { ${options.onExecute || ''} }
       if (executor && ${JSON.stringify(Boolean(options.error))}) throw Object.assign(new Error('executor failed'), ${JSON.stringify(options.error || {})});
       return executor ? ${JSON.stringify(options.trace ?? '{"type":"result","subtype":"success","is_error":false,"result":"done"}\n')} : ${JSON.stringify(raw)};
@@ -213,6 +214,18 @@ for (const fail of [false, true]) {
   });
 }
 
+test('names the signal when the executor is killed', () => {
+  const root = makeSandbox();
+  try {
+    const result = runBehavioralWithGrading(root, passingGrading, { error: { status: null, signal: 'SIGKILL', stdout: 'partial' } });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout, /execution incomplete: killed by SIGKILL/);
+    const base = path.join(root, 'evals/results/alpha-skill.eval-1');
+    assert.match(fs.readFileSync(`${base}.execution.error.txt`, 'utf8'), /^killed by SIGKILL: executor failed/);
+    assert.equal(fs.readFileSync(`${base}.execution.raw.txt`, 'utf8'), 'partial');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('an incomplete execution saves no record and is not graded', () => {
   const root = makeSandbox();
   try {
@@ -290,6 +303,71 @@ test('a selector does not hide duplicate IDs among unselected cases', () => {
     assert.match(result.stderr, /duplicate behavioral eval id=2/);
     assert.equal(fs.existsSync(path.join(root, 'evals/results')), false);
     assert.equal(fs.existsSync(path.join(root, 'claude-calls.txt')), false);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+for (const [args, diagnostic] of [
+  [['--min-rank-1', '95'], /Unknown option: --min-rank-1/],
+  [['--help'], /Unknown option: --help/],
+  [['extra'], /Unexpected argument: extra/],
+  [['--min-rank1', '95', 'extra'], /Unexpected argument: extra/],
+  [['--min-rank1', '95', '--min-rank1', '0'], /Duplicate option: --min-rank1/],
+  [['--behavioral', 'alpha-skill', '--dry-run', '--dry-run'], /Duplicate option: --dry-run/],
+  [['--behavioral'], /--behavioral requires a value/],
+  [['--behavioral', '--dry-run'], /--behavioral requires a value/],
+  [['--behavioral', ''], /--behavioral requires a value/],
+  [['--min-rank1'], /--min-rank1 must be a number from 0 to 100/],
+  [['--min-rank1', '--dry-run'], /--min-rank1 must be a number from 0 to 100/],
+  [['--min-rank1', ' '], /--min-rank1 must be a number from 0 to 100/],
+  [['--min-rank1', 'NaN'], /--min-rank1 must be a number from 0 to 100/],
+  [['--min-rank1', 'Infinity'], /--min-rank1 must be a number from 0 to 100/],
+  [['--min-rank1', '-1'], /--min-rank1 must be a number from 0 to 100/],
+  [['--dry-run'], /--dry-run applies only to behavioral evals and --regrade/],
+  [['--behavioral', 'alpha-skill', '--record', 'extra'], /Unexpected argument: extra/],
+  [['--behavioral', 'alpha-skill', '--record', '--record'], /Duplicate option: --record/],
+  [['--regrade', 'run.json', '--rubric', 'case.json', '--regrade', 'other.json'], /Duplicate option: --regrade/],
+  [['--behavioral', 'alpha-skill', '--min-rank1', '95'], /--min-rank1 applies only to deterministic evals/],
+]) {
+  test(`rejects invalid CLI arguments before running evals: ${JSON.stringify(args)}`, () => {
+    const root = makeSandbox();
+    try {
+      const result = run(root, args);
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stderr, diagnostic);
+      assert.equal(result.stdout, '');
+      assert.equal(fs.existsSync(path.join(root, 'evals/results')), false);
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+}
+
+// #667's flags must reach its own handling, not the unknown-option check:
+// --record is a boolean, --regrade, --rubric and --model take a value.
+for (const args of [
+  ['--regrade', 'missing-run.json', '--rubric', 'missing-case.json'],
+  ['--regrade', 'missing-run.json', '--rubric', 'missing-case.json', '--model', 'some-model', '--dry-run'],
+  ['--behavioral', 'alpha-skill', '--record', '--model', 'some-model', '--dry-run'],
+]) {
+  test(`parses the record and regrade options: ${JSON.stringify(args)}`, () => {
+    const root = makeSandbox();
+    try {
+      writeSkill(root, 'alpha-skill', 'Handles alpha widgets.');
+      const result = run(root, args);
+      assert.doesNotMatch(result.stderr, /Unknown option|Unexpected argument|Duplicate option|requires a value/);
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+}
+
+test('accepts reordered behavioral flags and a negative integer eval id', () => {
+  const root = makeSandbox();
+  try {
+    writeSkill(root, 'alpha-skill', 'Handles alpha widgets.');
+    const evalCase = completeCase('alpha-skill', 'change alpha widget');
+    evalCase.evals[0].id = -1;
+    writeJson(path.join(root, 'evals/cases/alpha-skill.json'), evalCase);
+    const result = run(root, ['--dry-run', '--eval', '-1', '--behavioral', 'alpha-skill']);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /\[dry-run\] eval -1/);
+    assert.equal(fs.existsSync(path.join(root, 'evals/results')), false);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -409,6 +487,23 @@ test('behavioral CLI still publishes valid grading without a rejection diagnosti
     const grading = JSON.parse(fs.readFileSync(`${base}.grading.json`, 'utf8'));
     assert.equal(grading.expectations[0].evidence, evidence);
     assert.equal(fs.existsSync(`${base}.grading.raw.txt`), false);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('executor and grader run without the contributor user config', () => {
+  const root = makeSandbox();
+  try {
+    const result = runBehavioralWithGrading(root, passingGrading, { execution: true });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const calls = fs.readFileSync(path.join(root, 'claude-args.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+    assert.equal(calls.length, 2);
+    for (const args of calls) {
+      assert.equal(args[args.indexOf('--setting-sources') + 1], '', JSON.stringify(args));
+      assert.ok(args.includes('--strict-mcp-config'), JSON.stringify(args));
+      assert.ok(args.includes('--disable-slash-commands'), JSON.stringify(args));
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -670,6 +765,7 @@ test('dry-runs a fixtureless dialogue eval', () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /dialogue transcript/);
   assert.match(result.stdout, /--add-dir <staged skill resources>/);
+  assert.match(result.stdout, /claude -p --setting-sources "" --strict-mcp-config --disable-slash-commands /);
 });
 
 test('enforces the configured rank-1 floor', () => {
@@ -1325,6 +1421,34 @@ for (const [env, status] of [[{ GRADER_RAW: 'invalid response' }, 'invalid'], [{
   });
 }
 
+test('a recorded run keeps its evidence files when the grader fails', t => {
+  const s = recordedSandbox(t);
+  const { result, file } = recordOnce(s, { GRADER_THROWS: '1' });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.ok(file);
+  assert.match(result.stdout, /grading incomplete: .*grader unavailable; execution and grading evidence retained/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /, 'a grader failure is reported, not thrown');
+  // Evidence sits at the per-eval base; the record adds a UUID before .record.json.
+  const base = file.replace(/\.[0-9a-f-]{36}\.record\.json$/, '');
+  assert.match(fs.readFileSync(`${base}.execution.raw.txt`, 'utf8'), /original evidence/);
+  assert.match(fs.readFileSync(`${base}.grading.error.txt`, 'utf8'), /grader unavailable/);
+});
+
+test('a regrade keeps its attempt and exits cleanly when the grader fails', t => {
+  const s = recordedSandbox(t);
+  const { file } = recordOnce(s, {});
+  const replay = s.run(['--regrade', file, '--rubric', s.caseFile], { GRADER_THROWS: '1' });
+  assert.equal(replay.status, 1, replay.stdout + replay.stderr);
+  assert.match(replay.stderr, /grading incomplete: .*grader unavailable; raw output saved in the grading attempt/);
+  assert.doesNotMatch(replay.stderr, /\n\s+at /, 'a grader failure is reported, not thrown');
+  const attempts = fs.readdirSync(path.dirname(file))
+    .filter(n => n.includes('.attempt-'))
+    .map(n => JSON.parse(fs.readFileSync(path.join(path.dirname(file), n), 'utf8')));
+  const failed = attempts.find(a => a.historical);
+  assert.equal(failed.status, 'error');
+  assert.match(failed.error, /grader unavailable/);
+});
+
 test('record dry-run and replay dry-run make no Claude calls or output changes', t => {
   const s = recordedSandbox(t);
   assert.equal(s.run(['--behavioral', 'alpha-skill', '--record', '--dry-run']).status, 0);
@@ -1430,6 +1554,35 @@ test('fixture baseline commits ignore inherited user signing requirements', () =
   }
 });
 
+test('fixture repositories ignore inherited hooks for baseline and later commits', () => {
+  const root = makeSandbox();
+  try {
+    const hooks = path.join(root, 'user-hooks');
+    const config = path.join(root, 'global.gitconfig');
+    fs.mkdirSync(hooks);
+    fs.writeFileSync(path.join(hooks, 'pre-commit'), '#!/bin/sh\necho inherited-hook-ran >&2\nexit 1\n', { mode: 0o755 });
+    const configured = spawnSync('git', ['config', '--file', config, 'core.hooksPath', hooks], { encoding: 'utf8' });
+    assert.equal(configured.status, 0, configured.stderr);
+    const before = fs.readFileSync(config, 'utf8');
+    const result = spawnSync(process.execPath, ['-e', `
+      const fs = require('node:fs');
+      const { execFileSync } = require('node:child_process');
+      const { materializeWorkspace } = require(${JSON.stringify(path.join(root, 'scripts/run-evals.js'))});
+      let workspace;
+      try {
+        workspace = materializeWorkspace({ files: ['project/context.txt'] });
+        fs.appendFileSync(workspace + '/project/context.txt', 'edit');
+        execFileSync('git', ['commit', '-am', 'eval edit'], { cwd: workspace });
+        process.stdout.write(execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd: workspace }));
+      } finally { if (workspace) fs.rmSync(workspace, { recursive: true, force: true }); }
+    `], { cwd: root, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: config } });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.stdout.trim(), '2');
+    assert.doesNotMatch(result.stderr, /inherited-hook-ran/);
+    assert.equal(fs.readFileSync(config, 'utf8'), before);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('rejects duplicate behavioral IDs before they can overwrite a grading slot', () => {
   const root = makeSandbox();
   try {
@@ -1457,6 +1610,61 @@ test('accepts distinct behavioral IDs including zero', () => {
     assert.equal(result.status, 0, result.stdout + result.stderr);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+for (const error of [
+  { code: 'ETIMEDOUT', signal: 'SIGTERM', stdout: 'partial grade', stderr: 'grader timed out' },
+  { status: 2, stdout: 'partial grade', stderr: 'grader exited' },
+  { status: null, signal: 'SIGKILL', stdout: 'partial grade', stderr: 'grader killed' },
+  { code: 'ENOENT', stderr: 'grader missing' },
+  { code: 'ENOBUFS', stdout: 'partial grade', stderr: 'output too large' },
+]) {
+  test(`retains grader failure evidence and continues remaining evals: ${error.code || error.signal || error.status}`, () => {
+    const root = makeSandbox();
+    try {
+      writeSkill(root, 'alpha-skill', 'Handles alpha widgets.');
+      const evalCase = completeCase('alpha-skill', 'change alpha widget');
+      evalCase.evals = [1, 2].map((id) => ({ ...behavioralEval([]), id, kind: 'dialogue' }));
+      writeJson(path.join(root, 'evals/cases/alpha-skill.json'), evalCase);
+      const base = path.join(root, 'evals/results/alpha-skill.eval-1');
+      writeJson(`${base}.grading.json`, JSON.parse(passingGrading));
+      const trace = traceOf(terminal);
+      const stub = path.join(root, 'failing-grader.cjs');
+      fs.writeFileSync(stub, `
+        const fs = require('node:fs');
+        let grades = 0;
+        require('child_process').execFileSync = (command, args, options) => {
+          if (args.includes('--output-format')) {
+            fs.appendFileSync(${JSON.stringify(path.join(root, 'workspaces.txt'))}, options.cwd + '\\n');
+            return ${JSON.stringify(trace)};
+          }
+          if (++grades === 1) throw Object.assign(new Error('grader failed'), ${JSON.stringify(error)});
+          return ${JSON.stringify(passingGrading)};
+        };
+      `);
+      const result = spawnSync(process.execPath, ['--require', stub,
+        path.join(root, 'scripts/run-evals.js'), '--behavioral', 'alpha-skill'], { cwd: root, encoding: 'utf8' });
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stdout, /eval 1: grading incomplete/);
+      assert.equal(fs.readFileSync(`${base}.execution.raw.txt`, 'utf8'), trace);
+      assert.equal(fs.readFileSync(`${base}.grading.raw.txt`, 'utf8'), error.stdout || '');
+      const diagnostic = fs.readFileSync(`${base}.grading.error.txt`, 'utf8');
+      assert.match(diagnostic, /grader failed/);
+      assert.ok(diagnostic.includes(error.stderr));
+      assert.ok(diagnostic.includes(String(error.code || error.signal || error.status)));
+      assert.equal(fs.existsSync(`${base}.grading.json`), false);
+      assert.equal(fs.existsSync(`${base}.execution.error.txt`), false);
+      assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'evals/results/alpha-skill.eval-2.grading.json'))).summary.passed, 1);
+      const workspaces = fs.readFileSync(path.join(root, 'workspaces.txt'), 'utf8').trim().split('\n');
+      assert.equal(workspaces.length, 2);
+      for (const workspace of workspaces) assert.equal(fs.existsSync(workspace), false);
+      const retry = runBehavioralWithGrading(root, passingGrading);
+      assert.equal(retry.status, 0, retry.stdout + retry.stderr);
+      for (const suffix of ['execution.raw.txt', 'grading.raw.txt', 'grading.error.txt']) {
+        assert.equal(fs.existsSync(`${base}.${suffix}`), false, `stale ${suffix} after successful retry`);
+      }
+    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+  });
+}
 
 test('removes the throwaway workspace when fixture setup fails', () => {
   const root = makeSandbox();

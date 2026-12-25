@@ -642,8 +642,111 @@ sql_warn=$(rt_hook_event "$PROJ" "" "" 2>&1)
 assert_eq "no false deleted warning on -- comment block" "0" "$(printf '%s' "$sql_warn" | grep -c 'was deleted by model' || true)"
 assert_eq "SQL protected block restored" "1" "$(grep -c 'SELECT 2;' "$RTSQL" || true)"
 
+# -- Test 22: no trailing newline survives Read → Edit → Stop without perl --
+# perl is not a declared dependency and is absent from minimal images; a perl
+# that fails stands in for a missing one.
+printf '\nTest 22: No-trailing-newline round trip with an edit, without perl\n'
+PROJ="$TMPDIR/rt22"; mkdir -p "$PROJ/bin"
+printf '#!/bin/sh\nexit 127\n' > "$PROJ/bin/perl"; chmod +x "$PROJ/bin/perl"
+RT="$PROJ/noperl.js"
+printf 'top\n// simplify-ignore-start\nhidden\n// simplify-ignore-end\nbottom' > "$RT"
+PATH="$PROJ/bin:$PATH" rt_hook_event "$PROJ" "Read" "$RT"
+assert_eq "filtered file keeps no trailing newline" "m" "$(tail -c 1 "$RT")"
+sed 's/^bottom$/bottom edited/' "$RT" > "$PROJ/t"; printf '%s' "$(cat "$PROJ/t")" > "$RT"
+PATH="$PROJ/bin:$PATH" rt_hook_event "$PROJ" "Edit" "$RT"
+PATH="$PROJ/bin:$PATH" rt_hook_event "$PROJ" "" ""
+printf 'top\n// simplify-ignore-start\nhidden\n// simplify-ignore-end\nbottom edited' > "$PROJ/expected"
+if cmp -s "$RT" "$PROJ/expected"; then
+  assert_eq "edited file restored byte-identically without perl" "identical" "identical"
 else
-  printf '\nTests 14-21 skipped: jq not available (hook no-ops without it)\n'
+  assert_eq "edited file restored byte-identically without perl" "identical" "differs"
+fi
+assert_eq "no temporary files left in the cache" "0" \
+  "$(find "$PROJ/.claude/.simplify-ignore-cache" -name '*.nnl' | wc -l | tr -d ' ')"
+
+# -- Test 23: JSX comments keep their closing brace --
+printf '\nTest 23: JSX comment placeholders stay valid and restore exactly\n'
+PROJ="$TMPDIR/rt23"; mkdir -p "$PROJ"
+JSX="$PROJ/App.jsx"
+cat > "$JSX" <<'EOF'
+const App = ({ items }) => (
+  <main>
+    {/* simplify-ignore-start: tuned for paint */}
+    <Canvas items={items} raw />
+    {/* simplify-ignore-end */}
+    {/* simplify-ignore-start */}<Legacy />{/* simplify-ignore-end */}
+    <Footer />
+  </main>
+);
+EOF
+cp "$JSX" "$PROJ/App.orig"
+rt_hook_event "$PROJ" "Read" "$JSX"
+assert_eq "both placeholders are closed JSX comments" "2" "$(grep -cE '^ +\{/\* BLOCK_[0-9a-f]+(: tuned for paint)? \*/\}$' "$JSX" || true)"
+sed 's/<Footer \/>/<Footer compact \/>/; s/tuned for paint/fast path/' "$JSX" > "$PROJ/t" && cat "$PROJ/t" > "$JSX"
+rt_hook_event "$PROJ" "Edit" "$JSX" 2>/dev/null
+rt_hook_event "$PROJ" "" ""
+assert_eq "edit kept and both blocks restored exactly" "$(sed 's/<Footer \/>/<Footer compact \/>/' "$PROJ/App.orig")" "$(cat "$JSX")"
+
+# A brace that closes code, not the comment, is left alone.
+JS="$PROJ/plain.js"
+printf 'function f() {\n  /* simplify-ignore-start */ if (a) { b(); /* simplify-ignore-end */}\n}\n' > "$JS"
+cp "$JS" "$PROJ/plain.orig"
+rt_hook_event "$PROJ" "Read" "$JS"
+assert_eq "a plain block comment keeps its own suffix" "1" "$(grep -cE '^  /\* BLOCK_[0-9a-f]+ \*/$' "$JS" || true)"
+rt_hook_event "$PROJ" "" ""
+assert_eq "plain block comment restores exactly" "$(cat "$PROJ/plain.orig")" "$(cat "$JS")"
+
+# -- Test 24: # and % placeholders at column 0 restore exactly --
+# The fallbacks for a moved placeholder or an edited reason replace a pattern
+# that starts with the comment marker, and ${var/pattern/repl} anchors a
+# pattern that starts with # or %.
+printf '\nTest 24: # and %% comment placeholders at column 0 restore exactly\n'
+PROJ="$TMPDIR/rt24"; mkdir -p "$PROJ"
+PY="$PROJ/retry.py"
+cat > "$PY" <<'EOF'
+import time
+
+# simplify-ignore-start: keep-loop
+for attempt in range(3):
+    time.sleep(2 ** attempt)
+# simplify-ignore-end
+EOF
+cp "$PY" "$PROJ/retry.orig"
+rt_hook_event "$PROJ" "Read" "$PY"
+sed 's/keep-loop/changed-reason/' "$PY" > "$PROJ/t" && cat "$PROJ/t" > "$PY"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "edited reason on a # comment restores exactly" "$(cat "$PROJ/retry.orig")" "$(cat "$PY")"
+
+SH="$PROJ/deploy.sh"
+cat > "$SH" <<'EOF'
+if [ -n "$CI" ]; then
+  # simplify-ignore-start: tuned
+  retries=5
+  # simplify-ignore-end
+fi
+EOF
+cp "$SH" "$PROJ/deploy.orig"
+rt_hook_event "$PROJ" "Read" "$SH"
+# Simulate the model moving the placeholder out to column 0
+sed 's/^  # BLOCK_/# BLOCK_/' "$SH" > "$PROJ/t" && cat "$PROJ/t" > "$SH"
+stop_err=$(rt_hook_event "$PROJ" "" "" 2>&1)
+assert_eq "# placeholder moved to column 0 restores exactly" "$(cat "$PROJ/deploy.orig")" "$(cat "$SH")"
+assert_eq "moving a # placeholder is not reported as a modification" "0" "$(printf '%s' "$stop_err" | grep -c 'modified by model' || true)"
+
+TEX="$PROJ/paper.tex"
+cat > "$TEX" <<'EOF'
+% simplify-ignore-start: hand-tuned
+\vspace{-2pt}
+% simplify-ignore-end
+EOF
+cp "$TEX" "$PROJ/paper.orig"
+rt_hook_event "$PROJ" "Read" "$TEX"
+sed 's/hand-tuned/spacing/' "$TEX" > "$PROJ/t" && cat "$PROJ/t" > "$TEX"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "edited reason on a % comment restores exactly" "$(cat "$PROJ/paper.orig")" "$(cat "$TEX")"
+
+else
+  printf '\nTests 14-24 skipped: jq not available (hook no-ops without it)\n'
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────

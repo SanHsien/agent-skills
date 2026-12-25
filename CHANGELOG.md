@@ -12,6 +12,10 @@
 
 ## [Unreleased] - 2026-12-25
 
+### 同步與決策
+
+- 整批併入上游 `8c99fa3..702dac3`（158 筆，manifest 0.6.21）：每個 skill 自帶用到的共用 checklist、hook 快取只連公開 `https` 主機、檢查腳本與範例修正。PR／issue 水位推到 933／932。
+
 ### 版本
 
 - tag 與 release 改回只留最新一個：刪除 `0.6.9`、`0.6.15`，保留 `0.6.17`。理由見 [`docs/DECISIONS.md`](docs/DECISIONS.md) 2026-12-25。

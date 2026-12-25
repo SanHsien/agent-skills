@@ -29,6 +29,13 @@ function writeFile(root, relativePath, content) {
   fs.writeFileSync(file, content);
 }
 
+// What sync-shared-references.js leaves in the skill: a copy of the root file.
+function copyShared(root, skill, name) {
+  const copy = path.join(root, 'skills', skill, 'references', 'shared', name);
+  fs.mkdirSync(path.dirname(copy), { recursive: true });
+  fs.copyFileSync(path.join(root, 'references', name), copy);
+}
+
 function run(root) {
   return spawnSync(process.execPath, [path.join(root, 'scripts', 'validate-reference-links.js')], {
     cwd: root,
@@ -42,7 +49,20 @@ afterEach(() => {
   }
 });
 
-test('passes when a skill reaches the shared checklist two levels up', () => {
+test('passes when a skill reaches the shared checklist through a skill-local copy', () => {
+  const root = makeSandbox();
+  writeFile(root, 'references/definition-of-done.md', '# Definition of Done\n');
+  copyShared(root, 'using-agent-skills', 'definition-of-done.md');
+  writeFile(root, 'skills/using-agent-skills/SKILL.md', 'See `references/shared/definition-of-done.md`.\n');
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
+});
+
+test('fails when a skill links the shared checklist outside its own directory', () => {
+  // The file exists in the repo, but a per-skill install copies only skills/<name>/.
   const root = makeSandbox();
   writeFile(root, 'references/definition-of-done.md', '# Definition of Done\n');
   writeFile(
@@ -53,8 +73,12 @@ test('passes when a skill reaches the shared checklist two levels up', () => {
 
   const result = run(root);
 
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(
+    result.stdout,
+    /L1: \.\.\/\.\.\/references\/definition-of-done\.md — resolves to references\/definition-of-done\.md, outside the skill/
+  );
+  assert.match(result.stdout, /run `node scripts\/sync-shared-references\.js` to copy it into the skill/);
 });
 
 test('fails when a skill links the shared checklist as if it were colocated', () => {
@@ -76,7 +100,7 @@ test('fails when a skill links the shared checklist as if it were colocated', ()
     result.stdout,
     /L1: references\/definition-of-done\.md — resolves to skills\/using-agent-skills\/references\/definition-of-done\.md/
   );
-  assert.match(result.stdout, /use `\.\.\/\.\.\/references\/<file>\.md`/);
+  assert.match(result.stdout, /run `node scripts\/sync-shared-references\.js` to copy it into the skill/);
 });
 
 test('checks markdown link syntax, not just backtick mentions', () => {
@@ -103,9 +127,26 @@ test('passes when a skill colocates its own references directory', () => {
   assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
 });
 
-test('passes when a skill reference file reaches the shared checklist three levels up', () => {
-  // A file under skills/<name>/references/ sits one directory deeper than
-  // SKILL.md, so the shared checklists are three levels up from it, not two.
+test('passes when a skill reference file links the shared checklist next to it', () => {
+  // A file under skills/<name>/references/ reaches the skill-local copy as ../references/shared/.
+  const root = makeSandbox();
+  writeFile(root, 'references/security-checklist.md', '# Security\n');
+  copyShared(root, 'hardening', 'security-checklist.md');
+  writeFile(root, 'skills/hardening/SKILL.md', 'See [patterns](references/patterns.md).\n');
+  writeFile(
+    root,
+    'skills/hardening/references/patterns.md',
+    'Shared checklists live in `../references/shared/security-checklist.md`.\n'
+  );
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /✓ {2}skills\/hardening\/references\/patterns\.md/);
+  assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
+});
+
+test('fails when a skill reference file reaches the shared checklist three levels up', () => {
   const root = makeSandbox();
   writeFile(root, 'references/security-checklist.md', '# Security\n');
   writeFile(root, 'skills/hardening/SKILL.md', 'See [patterns](references/patterns.md).\n');
@@ -117,9 +158,9 @@ test('passes when a skill reference file reaches the shared checklist three leve
 
   const result = run(root);
 
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /✓ {2}skills\/hardening\/references\/patterns\.md/);
-  assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /✗ {2}skills\/hardening\/references\/patterns\.md/);
+  assert.match(result.stdout, /outside the skill/);
 });
 
 test('fails when a skill reference file links the shared checklist with the SKILL.md prefix', () => {
@@ -145,7 +186,7 @@ test('fails when a skill reference file links the shared checklist with the SKIL
     /L3: \.\.\/\.\.\/references\/security-checklist\.md — resolves to skills\/references\/security-checklist\.md/
   );
   assert.match(result.stdout, /1 skills checked — 1 error\(s\) — FAILED/);
-  assert.match(result.stdout, /use `\.\.\/\.\.\/\.\.\/references\/<file>\.md`/);
+  assert.match(result.stdout, /`\.\.\/references\/shared\/<file>\.md` from a file in references\//);
 });
 
 test('keeps the same narrow rule inside a skill reference file', () => {
@@ -178,7 +219,7 @@ test('counts errors from SKILL.md and its reference files together', () => {
   writeFile(root, 'references/security-checklist.md', '# Security\n');
   writeFile(root, 'skills/hardening/SKILL.md', 'See `references/security-checklist.md`.\n');
   writeFile(root, 'skills/hardening/references/a.md', 'See `../../references/security-checklist.md`.\n');
-  writeFile(root, 'skills/hardening/references/b.md', 'See `../../../references/security-checklist.md`.\n');
+  writeFile(root, 'skills/hardening/references/b.md', 'See `../references/a.md`.\n');
   writeFile(root, 'skills/hardening/references/notes.txt', 'See ../../references/security-checklist.md\n');
 
   const result = run(root);
@@ -214,10 +255,11 @@ test('ignores paths that are not references/ links', () => {
       'Save the task list to `tasks/todo.md` and the plan to `tasks/plan.md`.',
       'Record findings in `PERF.md` or `docs/ideas/[idea-name].md`.',
       'Related: `skills/incremental-implementation/SKILL.md`.',
-      'See `../../references/definition-of-done.md`.',
+      'See `references/shared/definition-of-done.md`.',
       '',
     ].join('\n')
   );
+  copyShared(root, 'planning-and-task-breakdown', 'definition-of-done.md');
 
   const result = run(root);
 
@@ -244,18 +286,19 @@ test('reports every unresolvable link, not just the first per skill', () => {
 test('a link inside a fenced block is an example, not a link to resolve', () => {
   const root = makeSandbox();
   writeFile(root, 'references/definition-of-done.md', '# DoD\n');
+  copyShared(root, 'using-agent-skills', 'definition-of-done.md');
   writeFile(
     root,
     'skills/using-agent-skills/SKILL.md',
     [
-      'Shared checklists live two levels up:',
+      'Shared checklists come through the skill-local copy:',
       '',
-      'See `../../references/definition-of-done.md`.',
+      'See `references/shared/definition-of-done.md`.',
       '',
       'Do not write it this way:',
       '',
       '```markdown',
-      '[Definition of Done](references/definition-of-done.md)',
+      '[Definition of Done](../../references/definition-of-done.md)',
       '```',
       '',
     ].join('\n')
@@ -402,7 +445,7 @@ test('fails when an anchor matches no heading in the target file', () => {
   assert.match(result.stdout, /1 skills checked — 1 error\(s\) — FAILED/);
   assert.match(result.stdout, /GitHub's heading slugs/);
   // The path was right, so the path hint would only mislead.
-  assert.doesNotMatch(result.stdout, /use `\.\.\/\.\.\/references/);
+  assert.doesNotMatch(result.stdout, /Link a shared checklist/);
 });
 
 test('a repeated heading gets a -1 suffix, as on GitHub', () => {
@@ -487,10 +530,11 @@ test('a heading-like line inside a fenced block is not an anchor', () => {
 test('anchors resolve from a reference file to a shared checklist', () => {
   const root = makeSandbox();
   writeFile(root, 'references/security-checklist.md', '# Security\n\n## OWASP Top 10 Quick Reference\n');
+  copyShared(root, 'hardening', 'security-checklist.md');
   hardeningSkill(root, 'references/patterns.md');
   writeFile(root, 'skills/hardening/references/patterns.md', [
-    'See `../../../references/security-checklist.md#owasp-top-10-quick-reference`.',
-    'See `../../../references/security-checklist.md#destructive-path-operations`.',
+    'See `../references/shared/security-checklist.md#owasp-top-10-quick-reference`.',
+    'See `../references/shared/security-checklist.md#destructive-path-operations`.',
     '',
   ].join('\n'));
 
@@ -498,7 +542,7 @@ test('anchors resolve from a reference file to a shared checklist', () => {
 
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout, /✗ {2}skills\/hardening\/references\/patterns\.md/);
-  assert.match(result.stdout, /L2: \.\.\/\.\.\/\.\.\/references\/security-checklist\.md#destructive-path-operations — no heading in references\/security-checklist\.md/);
+  assert.match(result.stdout, /L2: \.\.\/references\/shared\/security-checklist\.md#destructive-path-operations — no heading in skills\/hardening\/references\/shared\/security-checklist\.md/);
   assert.doesNotMatch(result.stdout, /L1:/);
 });
 
@@ -548,4 +592,63 @@ test('slugs of ordinary headings are unchanged by HTML stripping', () => {
   assert.equal(slugify('Use <code>x</code> here'), 'use-x-here');
   assert.equal(slugify('[Link](a.md) and <b>bold</b>'), 'link-and-bold');
   assert.equal(slugify('x > y'), 'x--y');
+});
+
+// Spellings that open the right file but that sync-shared-references.js does
+// not count, so it neither writes nor keeps the copy.
+for (const [file, link, advice] of [
+  ['SKILL.md', './references/shared/security-checklist.md', 'write `references/shared/security-checklist.md`'],
+  ['SKILL.md', './references/shared/renamed.md', 'write `references/shared/renamed.md`; references/renamed.md does not exist either'],
+  ['references/patterns.md', 'shared/security-checklist.md', 'write `../references/shared/security-checklist.md`'],
+  ['references/patterns.md', './shared/security-checklist.md', 'write `../references/shared/security-checklist.md`'],
+]) {
+  for (const copied of [false, true]) {
+    test(`fails when ${file} links ${link} ${copied ? 'with' : 'without'} the copy present`, () => {
+      const root = makeSandbox();
+      writeFile(root, 'references/security-checklist.md', '# Security\n');
+      if (copied) copyShared(root, 'hardening', 'security-checklist.md');
+      writeFile(root, 'skills/hardening/SKILL.md', '# Hardening\n');
+      writeFile(root, `skills/hardening/${file}`, `# Title\n\nSee \`${link}\`.\nSee [it](${link}#security).\n`);
+
+      const result = run(root);
+
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      for (const line of [3, 4]) {
+        assert.ok(
+          result.stdout.includes(`L${line}: ${link} — the sync script does not see this spelling, ${advice}\n`),
+          result.stdout
+        );
+      }
+      assert.match(result.stdout, /1 skills checked — 2 error\(s\) — FAILED/);
+    });
+  }
+}
+
+test('ignores the uncounted spellings inside a fenced block', () => {
+  const root = makeSandbox();
+  writeFile(root, 'references/security-checklist.md', '# Security\n');
+  writeFile(root, 'skills/hardening/SKILL.md', '```markdown\n[a](./references/shared/security-checklist.md)\n```\n');
+  writeFile(root, 'skills/hardening/references/patterns.md', '```markdown\n[a](shared/security-checklist.md)\n```\n');
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
+});
+
+test('leaves shared/ paths alone that do not name a shared checklist', () => {
+  // `shared/x.md` may be a path in the user's own project.
+  const root = makeSandbox();
+  writeFile(root, 'references/security-checklist.md', '# Security\n');
+  writeFile(root, 'skills/hardening/SKILL.md', 'See `shared/security-checklist.md` and `./references/own.md`.\n');
+  writeFile(
+    root,
+    'skills/hardening/references/patterns.md',
+    'See `shared/x.md`, `./shared/x.md`, `docs/shared/security-checklist.md` and `~/shared/security-checklist.md`.\n'
+  );
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
 });

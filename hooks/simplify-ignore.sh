@@ -62,6 +62,10 @@ escape_glob() {
   s="${s//\*/\\*}"
   s="${s//\?/\\?}"
   s="${s//\[/\\[}"
+  # The single-slash ${var/pattern/repl} anchors a pattern that starts with # or %
+  # to the start or end of the value, even when the # or % comes from a variable.
+  # The double-slash form never anchors, and \# still matches # there.
+  case "$s" in '#'*|'%'*) s="\\$s" ;; esac
   printf '%s' "$s"
 }
 
@@ -85,6 +89,9 @@ filter_file() {
         prefix="${line%%simplify-ignore-start*}"
         suffix=""
         case "$line" in *'*/'*) suffix=" */" ;; *'-->'*) suffix=" -->" ;; esac
+        # A JSX comment is {/* ... */}: without the closing brace the placeholder
+        # is a syntax error, and a model that repairs it leaves a stray } behind.
+        case "$prefix" in *'{/*'*) case "$line" in *'*/}'*) suffix=" */}" ;; esac ;; esac
         reason=$(printf '%s' "$line" | sed -n 's/.*simplify-ignore-start:[[:space:]]*//p' \
           | sed 's/[[:space:]]*\*\/.*$//' | sed 's/[[:space:]]*-->.*$//' | sed 's/[[:space:]]*$//')
         # Handle single-line block (start + end on same line)
@@ -144,10 +151,11 @@ ${line}"
     printf '%s\n' "$buf" >> "$dest"
   fi
 
-  # Preserve trailing newline status of source
+  # Preserve trailing newline status of source. $(...) drops the newline the
+  # loop added; the last line is never empty here, so nothing else is dropped.
   if [ -s "$dest" ] && [ -s "$src" ] && [ -n "$(tail -c 1 "$src")" ]; then
-    perl -pe 'chomp if eof' "$dest" > "${dest}.nnl" && \
-      cat "${dest}.nnl" > "$dest" && rm -f "${dest}.nnl"
+    local body; body=$(cat "$dest")
+    printf '%s' "$body" > "$dest"
   fi
 
   [ $count -gt 0 ] && return 0 || return 1
@@ -228,10 +236,10 @@ expand_file() {
     ;; esac
     printf '%s\n' "$line" >> "$dest"
   done < "$src"
-  # Preserve trailing newline status
+  # Preserve trailing newline status (see filter_file)
   if [ -s "$dest" ] && [ -s "$src" ] && [ -n "$(tail -c 1 "$src")" ]; then
-    perl -pe 'chomp if eof' "$dest" > "${dest}.nnl" && \
-      cat "${dest}.nnl" > "$dest" && rm -f "${dest}.nnl"
+    local body; body=$(cat "$dest")
+    printf '%s' "$body" > "$dest"
   fi
   # Warn if model deleted a protected block entirely
   for bf in "$CACHE/${fid}".block.*; do

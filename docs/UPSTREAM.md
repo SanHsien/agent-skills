@@ -179,3 +179,8 @@ README 衝突的解法：上游新英文說明翻進 `README.md`，並同步 `RE
 - 方法：上游動到 71 個路徑；66 個本線與 `301b02b` 逐位元組相同，直接取 `upstream/main`。5 個分岔檔手動合入：`scripts/validate-reference-links*.js`（最小重做 `08fcd16`，先紅後綠）、`AGENTS.md`（含上游 `CLAUDE.md` 的目錄改動）、繁中 `README.md`；`README.en.md` 以上游 README 重建。
 - 新技能 `accessibility-engineering`、persona `accessibility-auditor`、`/a11y` 隨 #261 合併抵達；manifest 跟上游到 0.6.17，tag／release 待推送後建立。
 - monitored：移除已關閉的 #774、#775、#777、#779 與已合併的 #778；新增 open 的 #803、#806、#807、#809、#810；#769–#773 未漂移。issue #804、#805 的缺陷在本線存在，等上游修正。逐筆理由見 [`DECISIONS.md`](DECISIONS.md) 同日條目。
+
+## 2026-12-25：158 commits／PR #811–#933／issue #809–#932
+
+- commit baseline：`702dac3bb2282d8c88c003acb15070e21331cd08`（upstream 0.6.21）；PR：已看到 **#933**；issue：已看到 **#932**
+- 整段三方合併，monitored 清空。取捨見 [`DECISIONS.md`](DECISIONS.md) 2026-12-25（續）。

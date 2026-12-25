@@ -69,6 +69,7 @@ One cache entry per URL, stored as JSON in `.claude/sdd-cache/<sha>.json`:
 
 - Entry is served only if the origin confirms `304 Not Modified`.
 - Entries without an `ETag` or `Last-Modified` header are never cached — without a validator, the hook cannot verify freshness later, and caching would mean trusting memory.
+- The hooks only send their `HEAD` requests to `https://` URLs with a named public host, and never follow redirects. These requests run automatically, so a URL that is plain `http`, an IP literal, `localhost`, or an internal name (`*.local`, `*.internal`, `metadata.*`, or a single label such as `https://intranet/`) is never probed or cached, and a URL that redirects is fetched normally but not cached. The check reads the URL text, not the resolved address.
 - Cache key is `sha256(url)`. The same URL asked with a different prompt hits the same entry; the cached body reflects the prompt used on the first fetch, and that prompt is shown alongside the hit so the agent can decide whether to reuse or re-fetch manually.
 
 **What the agent sees:**
@@ -158,6 +159,7 @@ The log captures URL, detected `tool_response` shape, HEAD status, and why each 
 - **Servers without `ETag` or `Last-Modified` are never cached.** Most official doc sites (react.dev, docs.djangoproject.com, developer.mozilla.org) emit validators. Sites that don't are always re-fetched.
 - **A misbehaving server can serve a wrong `304`.** That's a server bug to diagnose, not a cache invariant to defend against; we don't paper over it with a TTL. Delete the entry if you spot a stale one.
 - **Cache is local and per-project.** There is no team-wide shared cache. Adding one would require a signed-content-addressable storage layer, which is out of scope.
+- **`304` checks freshness, not local cache integrity.** When an origin replies `304 Not Modified`, the hook serves the local `.claude/sdd-cache/<sha>.json` body without re-downloading it. Keep `.claude/sdd-cache/` in trusted project storage — in an untrusted workspace, a pre-populated cache file matching a valid URL and `ETag` will be surfaced as cached documentation.
 
 ## Requirements
 

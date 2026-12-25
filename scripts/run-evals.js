@@ -52,6 +52,9 @@ const GRADER_TIMEOUT_MS = 5 * 60 * 1000;
 // tokens; review this list if your fixtures invoke anything unusual.
 const EXECUTOR_TOOLS = 'Read,Glob,Grep,Edit,Write,Bash,WebFetch,WebSearch';
 
+// Keeps the contributor's ~/.claude (CLAUDE.md, rules, skills, plugins, hooks, MCP) out of scored runs.
+const ISOLATION_FLAGS = ['--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands'];
+
 // Required minimums per case file (evals/README.md).
 const MIN_POSITIVE = 3;
 const MIN_NEGATIVE = 2;
@@ -120,12 +123,18 @@ const TOKEN_ALIASES = new Map(
   }),
 );
 
+// Tokens of two characters or fewer are dropped as noise, except these
+// domain acronyms users type and skill names carry ("ci-cd-and-automation",
+// "frontend-ui-engineering"); see #833. A short alias key also needs an entry
+// here, since the length filter runs before TOKEN_ALIASES.
+const SHORT_TERMS = new Set(['ui', 'ux', 'ci', 'cd', 'pr', 'db', 'qa']);
+
 function tokenize(text) {
   return text
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, ' ')
     .split(/[\s-]+/)
-    .filter((t) => t.length > 2 && !STOP.has(t))
+    .filter((t) => (t.length > 2 || SHORT_TERMS.has(t)) && !STOP.has(t))
     .map((t) => stem(TOKEN_ALIASES.get(t) || t));
 }
 
@@ -478,6 +487,8 @@ function initializeWorkspace(ev, workspace) {
   // throwaway workspace.
   execFileSync('git', ['init', '--quiet'], { cwd: workspace });
   execFileSync('git', ['config', 'core.autocrlf', 'false'], { cwd: workspace });
+  // User hooks must not run against temporary fixtures or agent-made commits.
+  execFileSync('git', ['config', 'core.hooksPath', '/dev/null'], { cwd: workspace });
   execFileSync('git', ['config', 'commit.gpgsign', 'false'], { cwd: workspace });
   execFileSync('git', ['config', 'user.name', 'Skill Eval'], { cwd: workspace });
   execFileSync('git', ['config', 'user.email', 'skill-eval@example.invalid'], { cwd: workspace });
@@ -559,7 +570,7 @@ function extractExecutorModel(trace) {
 }
 
 function clearGradingSlot(base) {
-  for (const suffix of ['grading.json', 'grading.raw.txt', 'execution.raw.txt', 'execution.error.txt']) {
+  for (const suffix of ['grading.json', 'grading.raw.txt', 'grading.error.txt', 'execution.raw.txt', 'execution.error.txt']) {
     fs.rmSync(`${base}.${suffix}`, { force: true });
   }
 }
@@ -578,6 +589,15 @@ function persistGradingOutcome(base, grading, raw, runMeta) {
 // no "..", no absolute paths. Without this, --behavioral "../../x" would
 // resolve to files outside the project tree for both reads and writes.
 const VALID_SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+// Why a claude subprocess failed: Node's error code (a timeout, a missing
+// binary), else the signal that killed it (the OOM killer sends SIGKILL and
+// leaves code unset and status null), else its exit status.
+function processFailure(error) {
+  const reason = error.code
+    || (error.signal ? `killed by ${error.signal}` : `exit ${error.status ?? 'unknown'}`);
+  return `${reason}: ${error.message}`;
+}
 
 function gradeTrace(trace, ev, model) {
   const kind = ev.kind || 'execution';
@@ -600,7 +620,20 @@ function gradeTrace(trace, ev, model) {
   ].join('\n\n');
   // The trace can be megabytes; pass the grader prompt via stdin, never
   // argv, or it would blow past the OS argument-size limit (E2BIG).
-  const raw = execFileSync('claude', ['-p', ...(model ? ['--model', model] : [])], { input: graderPrompt, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: GRADER_TIMEOUT_MS });
+  let raw;
+  try {
+    raw = execFileSync('claude', ['-p', ...ISOLATION_FLAGS, ...(model ? ['--model', model] : [])], { input: graderPrompt, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: GRADER_TIMEOUT_MS });
+  } catch (error) {
+    // A timeout or crash is an ungraded outcome, not an exception: callers
+    // keep the evidence (the run's trace, a record's attempt) and continue.
+    const failure = processFailure(error);
+    return {
+      raw: String(error.stdout || ''),
+      grading: null,
+      gradingError: `grading incomplete: ${failure}`,
+      graderError: `${failure}\n${error.stderr || ''}`,
+    };
+  }
   let gradingError = 'grader returned invalid JSON';
   const grading = parseGrading(raw, ev.expectations, (reason) => { gradingError = reason; });
   return { raw, grading, ...(!grading ? { gradingError } : {}) };
@@ -654,7 +687,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       const artifact = kind === 'dialogue'
         ? 'dialogue transcript; no fixture required'
         : `execution trace in workspace + ${fixtures} fixture(s)`;
-      console.log(`[dry-run] eval ${ev.id}: ${artifact}; claude -p --verbose --output-format stream-json --permission-mode acceptEdits --allowedTools ${EXECUTOR_TOOLS} --add-dir <staged skill resources> --append-system-prompt <${skillName}/SKILL.md> < prompt-on-stdin`);
+      console.log(`[dry-run] eval ${ev.id}: ${artifact}; claude -p --setting-sources "" --strict-mcp-config --disable-slash-commands --verbose --output-format stream-json --permission-mode acceptEdits --allowedTools ${EXECUTOR_TOOLS} --add-dir <staged skill resources> --append-system-prompt <${skillName}/SKILL.md> < prompt-on-stdin`);
       if (model) console.log(`[dry-run] executor and grader model: ${model}`);
       if (record) console.log('[dry-run] save generation record before grading, listing the staged skill resources');
       continue;
@@ -689,7 +722,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
     try {
       trace = execFileSync(
         'claude',
-        ['-p', '--verbose', '--output-format', 'stream-json',
+        ['-p', ...ISOLATION_FLAGS, '--verbose', '--output-format', 'stream-json',
           '--permission-mode', 'acceptEdits',
           '--allowedTools', EXECUTOR_TOOLS,
           '--add-dir', resources.root,
@@ -701,7 +734,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       trace = String(error.stdout || '');
       executorError = error;
     }
-    const failure = executorError ? `${executorError.code || 'process failed'}: ${executorError.message}` : executionFailure(trace);
+    const failure = executorError ? processFailure(executorError) : executionFailure(trace);
     if (failure) {
       fs.writeFileSync(`${base}.execution.raw.txt`, trace);
       fs.writeFileSync(`${base}.execution.error.txt`, `${failure}\n${executorError?.stderr || ''}`);
@@ -717,9 +750,19 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       staged,
     }) : null;
     if (saved) console.log(`record saved -> ${saved.file}`);
-    const { raw, grading, gradingError } = saved
+    const { raw, grading, gradingError, graderError } = saved
       ? gradeRecorded(saved.file, saved.record, ev, model, false, gradeTrace)
       : gradeTrace(trace, ev, model);
+    if (graderError) {
+      // A grader timeout or crash after a paid executor run: keep the trace
+      // and whatever the grader printed, then move on to the next eval.
+      fs.writeFileSync(`${base}.execution.raw.txt`, trace);
+      fs.writeFileSync(`${base}.grading.raw.txt`, raw);
+      fs.writeFileSync(`${base}.grading.error.txt`, graderError);
+      console.log(`  ✗  eval ${ev.id}: ${gradingError}; execution and grading evidence retained`);
+      failures++;
+      continue;
+    }
     const runMeta = {
       executor_model: extractExecutorModel(trace),
       grader_model: 'unknown',
@@ -748,7 +791,32 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
 // ---------- main ----------
 
 function main(args = process.argv.slice(2)) {
+  // Every option the runner reads. Booleans take no value; the rest consume
+  // the next argument, so a value that happens to look like a flag name is
+  // not mistaken for one.
+  const booleanOptions = new Set(['--dry-run', '--record']);
+  const knownOptions = new Set([
+    ...booleanOptions, '--behavioral', '--eval', '--min-rank1', '--regrade', '--rubric', '--model',
+  ]);
+  const seen = new Set();
+  for (let i = 0; i < args.length; i++) {
+    const option = args[i];
+    if (!knownOptions.has(option)) {
+      console.error(`${option.startsWith('-') ? 'Unknown option' : 'Unexpected argument'}: ${option}`);
+      process.exit(1);
+    }
+    if (seen.has(option)) {
+      console.error(`Duplicate option: ${option}`);
+      process.exit(1);
+    }
+    seen.add(option);
+    if (!booleanOptions.has(option) && args[i + 1] !== undefined && !args[i + 1].startsWith('--')) i++;
+  }
   const bIdx = args.indexOf('--behavioral');
+  if (bIdx !== -1 && (!args[bIdx + 1]?.trim() || args[bIdx + 1].startsWith('--'))) {
+    console.error('--behavioral requires a value');
+    process.exit(1);
+  }
   const evalIdx = args.indexOf('--eval');
   let evalId = null;
   if (evalIdx !== -1) {
@@ -789,10 +857,14 @@ function main(args = process.argv.slice(2)) {
   if (rankIdx !== -1) {
     const raw = args[rankIdx + 1];
     minRank1 = Number(raw);
-    if (raw === undefined || raw === '' || !Number.isFinite(minRank1) || minRank1 < 0 || minRank1 > 100) {
+    if (raw === undefined || !raw.trim() || !Number.isFinite(minRank1) || minRank1 < 0 || minRank1 > 100) {
       console.error('--min-rank1 must be a number from 0 to 100');
       process.exit(1);
     }
+  }
+  if (args.includes('--dry-run') && bIdx === -1) {
+    console.error('--dry-run applies only to behavioral evals and --regrade');
+    process.exit(1);
   }
   if (bIdx !== -1) {
     if (minRank1 !== null) {

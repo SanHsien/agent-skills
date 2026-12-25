@@ -29,7 +29,7 @@ const path = require('path');
 // YAML validity is checked separately because Claude Code parses frontmatter
 // when the command is loaded. The #494 thread verified all 25 SKILL.md files
 // and the command files by hand; this makes the second half a check too.
-const { frontmatterYamlErrors, parseFrontmatter } = require(path.join(__dirname, 'lib', 'skill-lint.js'));
+const { decodeBackslashEscapes, frontmatterYamlErrors, parseFrontmatter } = require(path.join(__dirname, 'lib', 'skill-lint.js'));
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ function descriptionFromMd(filePath) {
 function descriptionFromToml(filePath) {
   const content     = fs.readFileSync(filePath, 'utf8');
   const doubleMatch = content.match(/^description\s*=\s*"((?:[^"\\]|\\.)*)"/m);
-  if (doubleMatch) return doubleMatch[1].replace(/\\"/g, '"');
+  if (doubleMatch) return decodeBackslashEscapes(doubleMatch[1]);
   const singleMatch = content.match(/^description\s*=\s*'([^']*)'/m);
   return singleMatch ? singleMatch[1] : null;
 }
@@ -136,8 +136,9 @@ function main() {
   }
 
   // ── Claude frontmatter validity ─────────────────────────────────────────────
-  // Only the .md directory: the TOML dirs are parsed by a real TOML parser
-  // already, so a malformed one surfaces as a missing description above.
+  // Only the .md directory. The TOML files are parsed with Python's tomllib
+  // (and checked for a string `prompt`) by the "Parse TOML command files" step in
+  // .github/workflows/test-plugin-install.yml.
   console.log('\nChecking Claude command frontmatter...');
 
   for (const stem of claudeStems) {

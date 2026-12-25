@@ -108,9 +108,8 @@ npx skills add SanHsien/agent-skills            # 安裝全部 26 個 skill
 npx skills add SanHsien/agent-skills --skill code-review-and-quality
 ```
 
-> 單獨安裝一個 skill 時，`npx` 只會複製 `skills/<name>/`，不含根目錄的 `references/`。skill
-> 仍可運作，但共用 checklist 的路徑會失效；需要的話把該 checklist 複製進安裝後 skill 自己的
-> `references/` 目錄。
+> 單獨安裝一個 skill 也會帶到它用到的共用 checklist：每個 skill 的 `references/shared/` 內有一份
+> 由 `node scripts/sync-shared-references.js` 從根目錄 `references/` 產生的副本，不要手改。
 
 ## 全部 26 個 Skill（依生命週期分組）
 

@@ -27,12 +27,12 @@ dbg() {
   mkdir -p "$dir"
   printf '%s [post] %s\n' "$(date -u +%FT%TZ)" "$*" >> "$dir/.debug.log"
 }
-dbg "fired, input=$(printf '%s' "$INPUT" | head -c 400)"
+dbg "fired, input=${INPUT:0:400}"
 
 URL=$(printf '%s'    "$INPUT" | jq -r '.tool_input.url    // empty' 2>/dev/null || true)
 PROMPT=$(printf '%s' "$INPUT" | jq -r '.tool_input.prompt // empty' 2>/dev/null || true)
 if [ -z "$URL" ]; then dbg "no url in tool_input, exit"; exit 0; fi
-dbg "url=$URL prompt=$(printf '%s' "$PROMPT" | head -c 80)"
+dbg "url=$URL prompt=${PROMPT:0:80}"
 
 # WebFetch tool_response shape (Claude Code as of 2026-04): an object with
 # keys bytes, code, codeText, durationMs, result, url — content lives at
@@ -72,17 +72,46 @@ hash_key() {
   fi
 }
 
+# SSRF guard (#295): this HEAD request runs automatically after every
+# WebFetch. Must match the pre hook's copy, which documents its limit.
+url_is_public_https() {
+  local host
+  case "$1" in https://*) ;; *) return 1 ;; esac
+  host="${1#https://}"
+  host="${host%%[/?#]*}"; host="${host##*@}"; host="${host%%:*}"
+  host=$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')
+  case "$host" in
+    ""|\[*) return 1 ;;                           # empty, IPv6 literal
+    0x*|*.0x*) return 1 ;;                        # hex IPv4 forms
+    *[!0-9.]*) ;;                                 # has a letter: a name
+    *) return 1 ;;                                # dotted, decimal or octal IPv4
+  esac
+  case "${host%.}" in
+    localhost|*.localhost|*.local|*.internal|metadata|metadata.*) return 1 ;;
+    *.*) ;;
+    *) return 1 ;;                                # single label: an intranet name
+  esac
+  return 0
+}
+
+if ! url_is_public_https "$URL"; then
+  dbg "not a public https url, not caching"
+  exit 0
+fi
+
 CACHE_DIR="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/sdd-cache"
 mkdir -p "$CACHE_DIR"
 CACHE_FILE="$CACHE_DIR/$(hash_key "$URL").json"
 
-# Capture validators from the origin. Follow redirects so they match the
-# URL the agent actually talked to. Strip CR so awk's paragraph mode
-# recognises blank separators between response blocks on a redirect chain.
-HEAD_OUT=$(curl -sI -L --max-time 5 "$URL" 2>/dev/null | tr -d '\r' || true)
+# Capture validators from the origin. Redirects are not followed: a redirect
+# could aim this automatic request at an internal host, and a redirected URL
+# simply goes uncached. --max-redirs 0 still holds if a ~/.curlrc turns on
+# -L. Strip CR so awk's paragraph mode recognises blank
+# separators between response blocks.
+HEAD_OUT=$(curl -sI --proto '=https' --max-redirs 0 --max-time 5 "$URL" 2>/dev/null | tr -d '\r' || true)
 
-# Take only the final response's headers (last paragraph) to avoid picking
-# up validators from intermediate 301/302 hops.
+# Take only the final response's headers (last paragraph): an HTTPS proxy's
+# CONNECT response arrives as its own block before the origin's.
 FINAL_HEADERS=$(printf '%s' "$HEAD_OUT" | awk '
   BEGIN { RS = ""; last = "" }
   { last = $0 }
@@ -115,14 +144,14 @@ fi
 NOW=$(date +%s)
 
 TMP="${CACHE_FILE}.$$.tmp"
-if jq -n \
+# Response bodies can exceed argv limits; read the content from stdin.
+if printf '%s' "$CONTENT" | jq -Rs \
   --arg url           "$URL" \
   --arg prompt        "$PROMPT" \
   --arg etag          "$ETAG" \
   --arg last_modified "$LAST_MOD" \
-  --arg content       "$CONTENT" \
   --argjson fetched_at "$NOW" \
-  '{url: $url, prompt: $prompt, etag: $etag, last_modified: $last_modified, content: $content, fetched_at: $fetched_at}' \
+  '{url: $url, prompt: $prompt, etag: $etag, last_modified: $last_modified, content: ., fetched_at: $fetched_at}' \
   > "$TMP"
 then
   mv "$TMP" "$CACHE_FILE"

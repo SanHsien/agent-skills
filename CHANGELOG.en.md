@@ -13,6 +13,10 @@ lives in its own history and in the review ledger at
 
 ## [Unreleased] - 2026-12-25
 
+### Sync and decisions
+
+- Merged upstream `8c99fa3..702dac3` (158 commits, manifests 0.6.21): each skill ships the shared checklists it uses, the hook cache only contacts public `https` hosts, plus validator and example fixes. PR/issue watermarks advance to 933/932.
+
 ### Version
 
 - Back to keeping only the latest tag and release: removed `0.6.9` and `0.6.15`, kept `0.6.17`. Reasoning in [`docs/DECISIONS.md`](docs/DECISIONS.md), 2026-12-25.

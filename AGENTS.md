@@ -87,7 +87,7 @@ docs/         → Setup guides for different tools
 
 ## Skill Catalog by Phase
 
-**Define:** interview-me, idea-refine, spec-driven-development
+**Define:** interview-me, idea-refine, spec-driven-development, constraint-driven-development
 **Plan:** planning-and-task-breakdown
 **Build:** incremental-implementation, test-driven-development, context-engineering, source-driven-development, doubt-driven-development, frontend-ui-engineering, api-and-interface-design
 **Verify:** browser-testing-with-devtools, debugging-and-error-recovery
@@ -122,7 +122,7 @@ PRs target the upstream repository's default branch. In a typical fork setup the
 - Always: Follow the skill-anatomy.md format for new skills
 - Always: Check the upstream repo's open PRs and issues for overlap before opening a new PR
 - Never: Add skills that are vague advice instead of actionable processes
-- Never: Duplicate content between skills — reference other skills instead
+- Never: Duplicate content between skills — reference other skills instead. The one exception: the copies in `skills/<name>/references/shared/` are generated from the root `references/` by `node scripts/sync-shared-references.js` and are never edited or deleted by hand
 
 ## Fork 維護規則（SanHsien 維護線）
 

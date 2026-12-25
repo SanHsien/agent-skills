@@ -795,3 +795,28 @@ completely inspected」。收進 baseline 等於接受這塊沒被這個 analyze
 **為什麼可以刪**：2026-11-08 查到的事實是「版本號不變，Claude Code 就不會更新 plugin」，這只要求內容有變時升版本號，不要求保留舊 tag。依 [Claude Code 官方文件](https://code.claude.com/docs/en/plugins-reference)，沒有指定 `ref`／`sha` 的 GitHub 來源取預設分支，更新與快取路徑依 manifest 的 `version` 決定。舊 tag 只在使用者自己指定 `ref`，或其他 plugin 用版本範圍依賴時才會用到（後者認的是 `<plugin 名稱>--v<版本>` 格式，本 fork 沒有這種 tag）。
 
 **重新考慮的條件**：有使用者回報需要釘住舊版本，或 Claude Code 改成依 tag 決定 plugin 版本。
+
+## 2026-12-25（續）：整批併入 `8c99fa3..702dac3`（158 commits，0.6.21）、PR #811–#933、issue #809–#932
+
+做法：以整段差異三方合併，不逐筆挑。已讀提交清單與會執行的部分（`hooks/`、`scripts/`、workflow、
+`audit-a11y.sh`）的差異，並掃過新增行的下載執行、外連與憑證字樣，沒有發現問題。技能內文以最終樹為準，
+沒有逐句審稿。
+
+採用重點：
+
+- 共用 checklist 在各 skill 的 `references/shared/` 產生副本，單獨安裝也帶得到（`sync-shared-references.js`）。
+- hook：快取只送往公開 `https` 主機且不跟隨重新導向；`simplify-ignore` 不再依賴 `perl`，並保留 JSX 註解的右括號。
+- 原本等上游的十個 PR（#769–#773、#803、#806、#807、#809、#810）都已在上游收掉，移出 monitored；
+  issue #804、#805 的缺陷也隨之處理。
+- CodeQL action 升到 4.39.7。
+
+衝突兩處：`README.md` 保留繁中版；`validate-reference-links-test.js` 兩邊的測試都保留。本線不建 `CLAUDE.md`，
+它的兩處改動寫進 `AGENTS.md`。`README.en.md` 以上游新版重建。
+
+未採用：仍開啟的 PR（#836–#933 中未合併者）與已關閉未合併者，依既有規則等上游合併；#906 的跨平台檢查腳本與
+本線 `tools/dev_check.ps1` 重複。issue #858、#876、#897、#931、#932 是文件建議，跟隨上游。
+觸發條件：上游合併，或本線使用者回報對應缺陷。
+
+### 自掃描指紋（2026-12-25）
+
+0.6.21 改動後有 34 筆未抑制命中，逐筆讀過原文，沒有真實問題。多數是既有誤判換了位置；新種類是自帶參考檔連結（AE1）、效能反模式表（EA4）、「搜尋指令」字樣（E4）、Agent Teams 設定說明（AS1）、說明用 HTML 註解（P2）。逐筆理由在 `.skillspector-baseline.yaml`，對不上現行命中的舊指紋已刪除。
