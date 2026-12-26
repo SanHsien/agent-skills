@@ -8,7 +8,12 @@ on:
 jobs:
   validate-skills:
     name: Validate skill content
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -63,7 +68,12 @@ jobs:
 
   validate-commands:
     name: Validate command parity and description sync
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v6
 
@@ -76,7 +86,7 @@ jobs:
         run: node scripts/validate-commands.js
 
       - name: Parse TOML command files
-        shell: python3 {0}
+        shell: python {0}
         run: |
           import glob, sys, tomllib
           paths = sorted(glob.glob('.gemini/commands/*.toml') + glob.glob('commands/*.toml'))
@@ -107,86 +117,26 @@ jobs:
         run: node --test scripts/validate-artifact-paths-test.js
 
   # Ubuntu coverage stays in the existing jobs above, preserving their check names.
-  validate-platforms:
-    name: Validate tooling (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-
-      - name: Test validators and eval runner
-        run: >-
-          node --test
-          scripts/lib/skill-lint-test.js
-          scripts/validate-versions-test.js
-          scripts/run-evals-test.js
-          scripts/validate-reference-links-test.js
-          scripts/sync-shared-references-test.js
-          scripts/validate-commands-test.js
-          scripts/validate-artifact-paths-test.js
-          scripts/floor-guard-reference-test.js
-          scripts/quality-gate-test.js
-          scripts/staged-secret-scan-test.js
-
-      - name: Validate all skills
-        run: node scripts/validate-skills.js
-
-      - name: Validate manifest versions
-        run: node scripts/validate-versions.js
-
-      - name: Validate references/ links in skills
-        run: node scripts/validate-reference-links.js
-
-      - name: Check shared-reference copies in skills
-        run: node scripts/sync-shared-references.js --check
-
-      - name: Validate commands across all tool directories
-        run: node scripts/validate-commands.js
-
-      - name: Validate spec/plan/todo artifact paths
-        run: node scripts/validate-artifact-paths.js
-
-      - name: Run skill evals (trigger + routing)
-        run: node scripts/run-evals.js --min-rank1 95
-
   test-hooks:
-    name: Hook regression tests (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    # The hooks run under whatever bash the host has, and versions disagree:
-    # bash 5.2 corrupted protected blocks on Linux while macOS stayed clean
-    # (7b31a90). On macOS, put /bin first so the suites run under the stock
-    # bash 3.2 that a Mac without Homebrew bash invokes, not a newer one.
-    env:
-      BASH_PATH_PREFIX: ${{ matrix.os == 'macos-latest' && '/bin:' || '' }}
+    name: Hook regression tests (windows-latest)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v6
 
       - name: Show bash and jq
         run: |
-          export PATH="${BASH_PATH_PREFIX}$PATH"
           bash --version | head -1
           # Without jq the hook suites skip their round-trip tests and pass.
           jq --version
 
       - name: Test sdd-cache hooks (stubbed curl, no network)
-        run: PATH="${BASH_PATH_PREFIX}$PATH" bash hooks/sdd-cache-test.sh
+        run: bash hooks/sdd-cache-test.sh
 
       - name: Test simplify-ignore hook
-        run: PATH="${BASH_PATH_PREFIX}$PATH" bash hooks/simplify-ignore-test.sh
+        run: bash hooks/simplify-ignore-test.sh
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -194,11 +144,11 @@ jobs:
           node-version: '24'
 
       - name: Test accessibility audit (stubbed scanners, no network)
-        run: PATH="${BASH_PATH_PREFIX}$PATH" node --test scripts/audit-a11y-test.js
+        run: node --test scripts/audit-a11y-test.js
 
   validate:
     name: Validate plugin structure
-    needs: [validate-skills, validate-commands, validate-platforms]
+    needs: [validate-skills, validate-commands]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

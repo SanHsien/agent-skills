@@ -820,3 +820,9 @@ completely inspected」。收進 baseline 等於接受這塊沒被這個 analyze
 ### 自掃描指紋（2026-12-25）
 
 0.6.21 改動後有 34 筆未抑制命中，逐筆讀過原文，沒有真實問題。多數是既有誤判換了位置；新種類是自帶參考檔連結（AE1）、效能反模式表（EA4）、「搜尋指令」字樣（E4）、Agent Teams 設定說明（AS1）、說明用 HTML 註解（P2）。逐筆理由在 `.skillspector-baseline.yaml`，對不上現行命中的舊指紋已刪除。
+
+## 2026-12-26：CI 只在 Windows 跑
+
+維護者只使用 Windows（2026-12-22 決定不維護 macOS 與 Linux）。`ci.yml` 的 Ubuntu 測試已移除（Windows gate 全部涵蓋）；上游的 `test-plugin-install.yml` 把 skill、command 與 hook 測試改在 Windows 跑，並拿掉重複的 `validate-platforms`。只剩外掛安裝煙霧測試在 Linux runner。`scripts/audit-a11y-test.js` 在 Windows 改用不含引號的暫存路徑：Git Bash 不會轉換含引號的路徑，而實際的 `mktemp` 路徑不含引號。同步上游時不要帶回來。
+
+**重審條件**：要在 Linux 或 macOS 上實際使用時。

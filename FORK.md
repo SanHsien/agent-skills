@@ -25,7 +25,7 @@
 | `tools/check_upstream_updates.py` | 上游 commit／PR／issue 三軸未審查追蹤 |
 | `tools/check_dependency_freshness.py` | GitHub Actions 釘選版本與 `requirements-dev.txt` 新鮮度檢查 |
 | `tools/check_links.py` | 維護文件之間的相對連結檢查 |
-| `.github/workflows/ci.yml` | Ubuntu（Python 3.14 + Node 24：ruff／pytest／連結／node 驗證器）+ Windows job 跑 `dev_check.ps1` |
+| `.github/workflows/ci.yml` | 在 Windows 跑 `dev_check.ps1`（Python 3.14 + Node 24） |
 | `.github/workflows/upstream-check.yml` | 每週對 `upstream/main` 做未審查 commit／PR／issue 檢查 |
 | `.github/workflows/dependency-freshness.yml` | 每月檢查依賴新鮮度 |
 | `docs/DECISIONS.md`、`docs/UPSTREAM.md`、`docs/DEVELOPMENT.md` | fork 維護文件 |

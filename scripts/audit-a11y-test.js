@@ -16,7 +16,8 @@ for (const mode of ['url', 'file']) {
     test(`accessibility audit preserves findings with a quoted temporary path (${mode}, ${format})`, () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-a11y-test-'));
       try {
-        const temporary = path.join(root, "O'Brien audits \\ temp");
+        // Git Bash skips path conversion for arguments containing quotes, and mktemp there returns /tmp/....
+        const temporary = path.join(root, process.platform === 'win32' ? 'audits temp' : "O'Brien audits \\ temp");
         const bin = path.join(root, 'bin');
         fs.mkdirSync(temporary);
         fs.mkdirSync(bin);

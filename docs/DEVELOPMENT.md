@@ -54,9 +54,9 @@ pwsh -NoProfile -File tools\dev_check.ps1
 5. `node scripts/validate-commands.js`
 6. `python tools/check_links.py`
 
-CI 在 Ubuntu 跑一份等效清單（Python 3.14 + Node 24），並加一個 Windows job 跑同一套本機 gate。
-上游既有的 `test-plugin-install.yml`（skill／command 全量驗證、eval、plugin 安裝煙霧測試）維持
-不動，`ci.yml` 只補 Windows 可重現性與這個 fork 自己的維護腳本，不重複已經覆蓋的檢查。推 `main`
+CI 只在 Windows 跑同一套本機 gate（Python 3.14 + Node 24）。
+上游的 `test-plugin-install.yml`（skill／command 全量驗證、eval、hook、plugin 安裝煙霧測試）除了
+安裝煙霧測試以外也改在 Windows 跑，`ci.yml` 只補 Windows 可重現性與這個 fork 自己的維護腳本，不重複已經覆蓋的檢查。推 `main`
 前先跑本機 gate。
 
 ## 工具設定
