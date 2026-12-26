@@ -834,3 +834,7 @@ completely inspected」。收進 baseline 等於接受這塊沒被這個 analyze
 - **#934（等上游）**：放寬文件技能的觸發描述，屬於調校，等合併。
 
 **重審條件**：上游合併 #935、#936 時，以上游版本為準。
+
+## 2026-12-27：自我掃描跟上 SkillSpector 2.14.0
+
+**決定**：本機 gate 用的 SkillSpector 換成 2.14.0（SanHsien/SkillSpector `51e055b6`）。指紋綁掃描器版本，所以同一筆 finding 以新舊版本各算一次，對得上已審條目的 32 筆搬移並保留理由；14 筆不再產生的刪除（AE1 十二筆、TM1 與 YR1 各一筆）。沒有新的 finding。
