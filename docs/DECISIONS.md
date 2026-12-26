@@ -826,3 +826,11 @@ completely inspected」。收進 baseline 等於接受這塊沒被這個 analyze
 維護者只使用 Windows（2026-12-22 決定不維護 macOS 與 Linux）。`ci.yml` 的 Ubuntu 測試已移除（Windows gate 全部涵蓋）；上游的 `test-plugin-install.yml` 把 skill、command 與 hook 測試改在 Windows 跑，並拿掉重複的 `validate-platforms`。只剩外掛安裝煙霧測試在 Linux runner。`scripts/audit-a11y-test.js` 在 Windows 改用不含引號的暫存路徑：Git Bash 不會轉換含引號的路徑，而實際的 `mktemp` 路徑不含引號。同步上游時不要帶回來。
 
 **重審條件**：要在 Linux 或 macOS 上實際使用時。
+
+## 2026-12-26：上游 PR #934–#936
+
+- **#935（採用，上游未合併）**：`simplify-ignore` hook 遇到兩段相同的保護區塊，少了一段也不會警告，保護內容就不見了。改成計數。
+- **#936（採用，上游未合併）**：無障礙檢查的檔名含 `#`、`?`、`%` 時會檢查到別的檔。改用 `pathToFileURL`。測試的檔名原本含 `?`，Windows 不能建立，改掉該字元。
+- **#934（等上游）**：放寬文件技能的觸發描述，屬於調校，等合併。
+
+**重審條件**：上游合併 #935、#936 時，以上游版本為準。
