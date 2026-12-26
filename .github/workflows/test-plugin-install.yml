@@ -116,7 +116,6 @@ jobs:
       - name: Test artifact-path validator
         run: node --test scripts/validate-artifact-paths-test.js
 
-  # Ubuntu coverage stays in the existing jobs above, preserving their check names.
   test-hooks:
     name: Hook regression tests (windows-latest)
     runs-on: windows-latest
